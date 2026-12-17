@@ -1,4 +1,15 @@
 <!DOCTYPE html>
+<!--
+  LOG PERUBAHAN
+  v2.1.0-pantas — 2026-12-17 (hanya fungsi yang tiada ditambah; reka bentuk asal dikekalkan)
+    - Markah pelajar disegarkan dari pelayan apabila dipilih (getMarkahPelajar).
+    - Butang "Kosongkan markah" bagi cubaan yang ditanda melalui band rubrik.
+    - Butang "Padam" bagi seorang pelajar (padamPelajar).
+    - Medan Kumpulan pada borang pelajar; nilai sedia ada tidak lagi terpadam bila medan kosong.
+    - Simpan komponen mengekalkan susunan asal.
+    - Mod demo: analisis gred, simulasi, moderasi LAM-PT-02, selaras band, getMarkahPelajar.
+  v2.0.0-pantas — versi asal
+-->
 <html lang="ms">
 <head>
 <meta charset="UTF-8">
@@ -293,11 +304,12 @@
             <input id="plNama" placeholder="Nama penuh" class="px-3 py-2 rounded-lg border border-slate-200 text-xs col-span-2">
             <input id="plKP" placeholder="No. KP" class="px-3 py-2 rounded-lg border border-slate-200 text-xs">
             <input id="plKelas" placeholder="Kelas" class="px-3 py-2 rounded-lg border border-slate-200 text-xs">
+            <input id="plKumpulan" placeholder="Kumpulan" class="px-3 py-2 rounded-lg border border-slate-200 text-xs">
             <select id="plJantina" class="px-3 py-2 rounded-lg border border-slate-200 text-xs">
               <option value="">Jantina</option><option value="L">Lelaki</option><option value="P">Perempuan</option>
             </select>
             <input id="plP1" placeholder="Emel penilai 1" class="px-3 py-2 rounded-lg border border-slate-200 text-xs">
-            <input id="plP2" placeholder="Emel penilai 2 (pilihan)" class="px-3 py-2 rounded-lg border border-slate-200 text-xs col-span-2">
+            <input id="plP2" placeholder="Emel penilai 2 (pilihan)" class="px-3 py-2 rounded-lg border border-slate-200 text-xs">
           </div>
           <button onclick="simpanPelajar()" class="mt-2 w-full bg-teal-700 text-white text-xs font-bold py-2.5 rounded-lg">Simpan Pelajar</button>
           <details class="mt-3" id="blokImport">
@@ -366,6 +378,7 @@
                 <th class="px-2 py-2.5 text-left">Jantina</th>
                 <th class="px-2 py-2.5 text-left">Penilai 1</th>
                 <th class="px-2 py-2.5 text-left">Penilai 2</th>
+                <th class="px-2 py-2.5 text-center">Tindakan</th>
               </tr>
             </thead>
             <tbody id="badanData" class="divide-y divide-slate-100 bg-white"></tbody>
@@ -386,7 +399,7 @@
    semua data disimpan dalam pelayar (localStorage) supaya boleh diuji tanpa backend. */
 const urlAPI = 'https://script.google.com/macros/s/AKfycbz9MyHFzQANOABO0l6QPc-112Qh5Yp0ZJfkvtx6ekJanxMfCihZOH0YkLGu9z8Hlk4p/exec';
 const MOD_DEMO = urlAPI.indexOf('GANTI_URL_EXEC_ANDA') !== -1 || /[?&]demo=1/.test(location.search);
-const VERSI_FRONTEND = 'v2.0.0-pantas';
+const VERSI_FRONTEND = 'v2.1.0-pantas';   // 2026-12-17
 
 let sesi = null;
 let data = { pelajar: [], komponen: [], band: [], markah: [], hantar: [], keputusan: [], konfigurasi: {}, penilai: [] };
@@ -712,7 +725,370 @@ function demoAPI(p) {
     return { status: 'success', message: 'Data demo direset.' };
   }
 
+  if (aksi === 'getMarkahPelajar') {
+    const angka = String(p.angkaGiliran || '').trim();
+    const pl = db.pelajar.find(r => r.angkaGiliran === angka);
+    if (!pl) return { status: 'error', message: 'Pelajar tidak dijumpai.' };
+    const markah = db.markah.filter(m => m.angkaGiliran === angka);
+    return {
+      status: 'success', angkaGiliran: angka, markah: markah,
+      hantar: (db.hantar || []).filter(x => x.angkaGiliran === angka),
+      keputusan: kiraDemo(markah, db.komponen.filter(k => k.aktif !== false), [pl], null)
+    };
+  }
+
+  if (aksi === 'selarasBand') {
+    if (!koord) return { status: 'error', message: 'Hanya koordinator.' };
+    const dibetulkan = {};
+    db.komponen.forEach(k => {
+      const senarai = db.band.filter(b => b.komponenKod === k.kod);
+      if (!senarai.length) return;
+      const maks = Math.max.apply(null, senarai.map(b => Number(b.maxMarkah) || 0));
+      const skala = Number(k.skalaMaks) || 10;
+      if (maks <= skala + 0.001) return;
+      const nisbah = skala / maks;
+      senarai.forEach(b => {
+        b.minMarkah = Math.round(b.minMarkah * nisbah * 10) / 10;
+        b.maxMarkah = Math.max(b.minMarkah, Math.floor(b.maxMarkah * nisbah * 10 + 1e-9) / 10);
+      });
+      dibetulkan[k.kod] = { dari: maks, kepada: skala };
+    });
+    demoSimpan(db);
+    return { status: 'success', laporan: JSON.stringify({ dibetulkan: dibetulkan }) };
+  }
+
+  if (aksi === 'analisisGred' || aksi === 'simulasiSisihanPiawai' || aksi === 'moderasiPT02') {
+    try { return demoAnalitik(aksi, p, pengguna); }
+    catch (e) { return { status: 'error', message: e.message }; }
+  }
+
   return { status: 'error', message: 'Tindakan tidak dikenali (demo).' };
+}
+
+/* Salinan logik analisis / simulasi / moderasi backend untuk mod demo. */
+function demoAnalitik(aksi, p, u) {
+  const VERSI_BACKEND = VERSI_FRONTEND + ' (demo)';
+  const SENARAI_GRED = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'F'];
+  const sama = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  const isKoordinator = x => String(x.peranan).toLowerCase() === 'koordinator';
+  const gredUntuk = gredDemo;
+  const dapatData = () => demoAPI({ action: 'getData', email: u.email, password: u.password });
+
+  function bulat2(x) {
+    return Math.round(Number(x) * 100) / 100;
+  }
+
+  function adaMarkahKeputusan(row) {
+    const komp = row.komponen || {};
+    return Object.keys(komp).some(kod => komp[kod] && komp[kod].markah !== null);
+  }
+
+  function statistik(nilai) {
+    const v = (nilai || [])
+      .filter(x => x !== null && x !== undefined && x !== '' && !isNaN(Number(x)))
+      .map(Number);
+    const n = v.length;
+    if (!n) return { n: 0, min: null, max: null, purata: null, median: null, varians: null, sisihanPiawai: null, julat: null };
+
+    const tersusun = v.slice().sort((a, b) => a - b);
+    const jumlah = v.reduce((a, b) => a + b, 0);
+    const purata = jumlah / n;
+    const varians = n > 1 ? v.reduce((a, b) => a + Math.pow(b - purata, 2), 0) / (n - 1) : 0;
+    const median = n % 2 ? tersusun[(n - 1) / 2] : (tersusun[n / 2 - 1] + tersusun[n / 2]) / 2;
+
+    return {
+      n: n,
+      min: bulat2(tersusun[0]),
+      max: bulat2(tersusun[n - 1]),
+      purata: bulat2(purata),
+      median: bulat2(median),
+      varians: bulat2(varians),
+      sisihanPiawai: bulat2(Math.sqrt(varians)),
+      julat: bulat2(tersusun[n - 1] - tersusun[0])
+    };
+  }
+
+  function persentil(tersusun, p) {
+    if (!tersusun || !tersusun.length) return null;
+    const idx = (tersusun.length - 1) * Math.min(1, Math.max(0, p));
+    const bawah = Math.floor(idx), atas = Math.ceil(idx);
+    if (bawah === atas) return bulat2(tersusun[bawah]);
+    return bulat2(tersusun[bawah] + (tersusun[atas] - tersusun[bawah]) * (idx - bawah));
+  }
+
+  function janaRawak(seed) {
+    let s = Math.floor(Number(seed) || 0) % 2147483647;
+    if (s <= 0) s += 2147483646;
+    return function () {
+      s = (s * 16807) % 2147483647;
+      return (s - 1) / 2147483646;
+    };
+  }
+
+  function janaNormal(rawak) {
+    let u = 0, v = 0;
+    while (u === 0) u = rawak();
+    while (v === 0) v = rawak();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+
+  function senaraiPrestasi(pengguna) {
+    const d = dapatData(pengguna);
+    const senarai = (d.keputusan || []).map(r => {
+      const pl = (d.pelajar || []).find(x => sama(x.angkaGiliran, r.angkaGiliran)) || {};
+      return {
+        angkaGiliran: r.angkaGiliran,
+        nama: r.nama,
+        noKP: r.noKP,
+        kelas: String(pl.kelas || '').trim(),
+        kumpulan: String(pl.kumpulan || '').trim(),
+        jantina: String(pl.jantina || '').trim(),
+        jumlah: bulat2(Number(r.jumlah) || 0),
+        gred: r.gred || '',
+        mata: r.mata === '' ? '' : Number(r.mata),
+        adaMarkah: adaMarkahKeputusan(r),
+        komponen: Object.keys(r.komponen || {}).reduce((o, kod) => {
+          o[kod] = r.komponen[kod] ? r.komponen[kod].markah : null;
+          return o;
+        }, {})
+      };
+    }).filter(r => r.angkaGiliran);
+    return { data: d, senarai: senarai };
+  }
+
+  function analisisGred(pengguna, p) {
+    if (!isKoordinator(pengguna)) throw new Error('Hanya koordinator boleh melihat analisis gred.');
+
+    const { data, senarai } = senaraiPrestasi(pengguna);
+    const dinilai = senarai.filter(r => r.adaMarkah);
+    const stat = statistik(dinilai.map(r => r.jumlah));
+
+    const kiraan = {};
+    SENARAI_GRED.forEach(g => { kiraan[g] = 0; });
+    dinilai.forEach(r => { if (r.gred) kiraan[r.gred] = (kiraan[r.gred] || 0) + 1; });
+    const MATA_GRED = { 'A+': 4.00, 'A': 4.00, 'A-': 3.67, 'B+': 3.33, 'B': 3.00, 'B-': 2.67, 'C+': 2.33, 'C': 2.00, 'C-': 1.67, 'D+': 1.33, 'D': 1.00, 'F': 0.67 };
+    const taburan = SENARAI_GRED.map(g => ({
+      gred: g,
+      bilangan: kiraan[g],
+      peratus: dinilai.length ? bulat2(kiraan[g] / dinilai.length * 100) : 0,
+      mata: MATA_GRED[g]
+    }));
+
+    const ikutKelas = {};
+    dinilai.forEach(r => {
+      const kelas = r.kelas || '(tiada kelas)';
+      (ikutKelas[kelas] = ikutKelas[kelas] || []).push(r);
+    });
+    const perKelas = Object.keys(ikutKelas).sort().map(kelas => {
+      const senaraiKelas = ikutKelas[kelas].slice().sort((a, b) => b.jumlah - a.jumlah);
+      const gred = {};
+      SENARAI_GRED.forEach(g => { gred[g] = senaraiKelas.filter(r => r.gred === g).length; });
+      return {
+        kelas: kelas,
+        bilangan: senaraiKelas.length,
+        statistik: statistik(senaraiKelas.map(r => r.jumlah)),
+        gred: gred,
+        senarai: senaraiKelas.map(r => ({ angkaGiliran: r.angkaGiliran, nama: r.nama, jumlah: r.jumlah, gred: r.gred }))
+      };
+    });
+
+    const lulus = dinilai.filter(r => (Number(r.jumlah) || 0) >= 40).length;
+
+    return {
+      status: 'success',
+      versi: VERSI_BACKEND,
+      bilPelajar: (data.pelajar || []).length,
+      bilDinilai: dinilai.length,
+      statistik: stat,
+      taburanGred: taburan,
+      perKelas: perKelas,
+      bilanganLulus: lulus,
+      peratusLulus: dinilai.length ? bulat2(lulus / dinilai.length * 100) : 0,
+      tertinggi: dinilai.length ? dinilai.slice().sort((a, b) => b.jumlah - a.jumlah)[0] : null,
+      terendah: dinilai.length ? dinilai.slice().sort((a, b) => a.jumlah - b.jumlah)[0] : null
+    };
+  }
+
+  function simulasiSisihanPiawai(pengguna, p) {
+    if (!isKoordinator(pengguna)) throw new Error('Hanya koordinator boleh menjalankan simulasi.');
+
+    const mod = String(p.mod || 'sebenar').toLowerCase() === 'rawak' ? 'rawak' : 'sebenar';
+    const iterasi = Math.min(2000, Math.max(10, Math.floor(Number(p.iterasi) || 300)));
+    const seed = Math.floor(Number(p.seed) || 2026);
+    const rawak = janaRawak(seed);
+
+    let sumber = [];
+    if (mod === 'sebenar') {
+      sumber = senaraiPrestasi(pengguna).senarai.filter(r => r.adaMarkah).map(r => r.jumlah);
+      if (sumber.length < 2) {
+        throw new Error('Perlu sekurang-kurangnya 2 pelajar yang sudah dinilai. Guna mod "rawak" untuk simulasi tanpa data.');
+      }
+    }
+
+    const bilangan = Math.max(2, Math.min(1000, Math.floor(Number(p.bilangan) || sumber.length || 30)));
+    let minMarkah = Number(p.minMarkah);
+    let maxMarkah = Number(p.maxMarkah);
+    if (isNaN(minMarkah)) minMarkah = 0;
+    if (isNaN(maxMarkah)) maxMarkah = 100;
+    if (maxMarkah <= minMarkah) maxMarkah = minMarkah + 100;
+
+    const senaraiTaburan = ['normal', 'seragam', 'serongKanan', 'serongKiri'];
+    const taburan = senaraiTaburan.indexOf(String(p.taburan || '')) !== -1 ? String(p.taburan) : 'normal';
+
+    function janaSatuSet() {
+      const out = [];
+      if (mod === 'sebenar') {
+        for (let i = 0; i < bilangan; i++) out.push(sumber[Math.floor(rawak() * sumber.length)]);
+        return out;
+      }
+      const tengah = (minMarkah + maxMarkah) / 2;
+      const sp = (maxMarkah - minMarkah) / 6; // ~99.7% dalam julat
+      for (let i = 0; i < bilangan; i++) {
+        let v;
+        if (taburan === 'seragam') v = minMarkah + rawak() * (maxMarkah - minMarkah);
+        else if (taburan === 'serongKanan') v = minMarkah + Math.pow(rawak(), 2) * (maxMarkah - minMarkah);
+        else if (taburan === 'serongKiri') v = maxMarkah - Math.pow(rawak(), 2) * (maxMarkah - minMarkah);
+        else v = tengah + janaNormal(rawak) * sp;
+        out.push(bulat2(Math.min(maxMarkah, Math.max(minMarkah, v))));
+      }
+      return out;
+    }
+
+    const senaraiPurata = [];
+    const senaraiSD = [];
+    let taburanGredSatuSet = null;
+    let sampelMarkah = null;
+
+    for (let i = 0; i < iterasi; i++) {
+      const set = janaSatuSet();
+      const s = statistik(set);
+      senaraiPurata.push(s.purata);
+      senaraiSD.push(s.sisihanPiawai);
+
+      if (i === 0) {
+        sampelMarkah = set.slice(0, 40);
+        const kira = {};
+        SENARAI_GRED.forEach(g => { kira[g] = 0; });
+        set.forEach(v => { const g = gredUntuk(v).gred; if (g) kira[g] = (kira[g] || 0) + 1; });
+        taburanGredSatuSet = SENARAI_GRED.map(g => ({
+          gred: g,
+          bilangan: kira[g],
+          peratus: set.length ? bulat2(kira[g] / set.length * 100) : 0
+        }));
+      }
+    }
+
+    const sdTersusun = senaraiSD.slice().sort((a, b) => a - b);
+    const purataTersusun = senaraiPurata.slice().sort((a, b) => a - b);
+
+    const minSD = sdTersusun[0];
+    const maxSD = sdTersusun[sdTersusun.length - 1];
+    const bilanganBin = 8;
+    const lebar = (maxSD - minSD) / bilanganBin || 1;
+    const kiraBin = new Array(bilanganBin).fill(0);
+    sdTersusun.forEach(v => {
+      let idx = Math.floor((v - minSD) / lebar);
+      if (!isFinite(idx) || idx < 0) idx = 0;
+      if (idx > bilanganBin - 1) idx = bilanganBin - 1;
+      kiraBin[idx]++;
+    });
+    const taburanSD = [];
+    for (let b = 0; b < bilanganBin; b++) {
+      const bawah = minSD + b * lebar;
+      const atas = bawah + lebar;
+      taburanSD.push({ bin: bulat2(bawah) + ' – ' + bulat2(atas), bilangan: kiraBin[b] });
+    }
+
+    return {
+      status: 'success',
+      versi: VERSI_BACKEND,
+      mod: mod,
+      taburan: mod === 'rawak' ? taburan : 'bootstrap data sebenar',
+      iterasi: iterasi,
+      bilangan: bilangan,
+      seed: seed,
+      minMarkah: mod === 'rawak' ? minMarkah : null,
+      maxMarkah: mod === 'rawak' ? maxMarkah : null,
+      statistikSebenar: mod === 'sebenar' ? statistik(sumber) : null,
+      ringkasan: {
+        purataDaripadaPurata: bulat2(purataTersusun.reduce((a, b) => a + b, 0) / purataTersusun.length),
+        purataMin: bulat2(purataTersusun[0]),
+        purataMaks: bulat2(purataTersusun[purataTersusun.length - 1]),
+        purataSD: bulat2(senaraiSD.reduce((a, b) => a + b, 0) / senaraiSD.length),
+        minSD: bulat2(minSD),
+        maxSD: bulat2(maxSD),
+        sdP5: persentil(sdTersusun, 0.05),
+        sdP50: persentil(sdTersusun, 0.50),
+        sdP95: persentil(sdTersusun, 0.95),
+        purataP5: persentil(purataTersusun, 0.05),
+        purataP50: persentil(purataTersusun, 0.50),
+        purataP95: persentil(purataTersusun, 0.95)
+      },
+      taburanSD: taburanSD,
+      taburanGredSatuSet: taburanGredSatuSet,
+      sampelMarkah: sampelMarkah
+    };
+  }
+
+  function moderasiPT02(pengguna, p) {
+    if (!isKoordinator(pengguna)) throw new Error('Hanya koordinator boleh menjana sampel moderasi.');
+
+    const bil = Math.max(1, Math.min(10, Math.floor(Number(p.bilangan) || 3)));
+    const kaedah = String(p.kaedah || 'tertile').toLowerCase() === 'gred' ? 'gred' : 'tertile';
+
+    const { data, senarai } = senaraiPrestasi(pengguna);
+    const kandidat = senarai.filter(r => r.adaMarkah);
+    if (kandidat.length < 2) throw new Error('Belum ada cukup markah untuk menjana sampel moderasi.');
+
+    const nilai = kandidat.map(r => r.jumlah).sort((a, b) => a - b);
+    const hadBawah = persentil(nilai, 1 / 3);
+    const hadAtas = persentil(nilai, 2 / 3);
+    kandidat.forEach(r => {
+      if (kaedah === 'gred') {
+        r.kategori = r.jumlah >= 70 ? 'tinggi' : (r.jumlah >= 50 ? 'sederhana' : 'rendah');
+      } else {
+        r.kategori = r.jumlah >= hadAtas ? 'tinggi' : (r.jumlah >= hadBawah ? 'sederhana' : 'rendah');
+      }
+    });
+
+    // Pilih sampel bertaburan dalam setiap kumpulan (bukan hanya 3 teratas).
+    function pilih(senaraiKat) {
+      const s = senaraiKat.slice().sort((a, b) => b.jumlah - a.jumlah);
+      if (s.length <= bil) return s.slice();
+      const keluar = [];
+      for (let i = 0; i < bil; i++) {
+        const idx = bil === 1 ? Math.floor((s.length - 1) / 2) : Math.round((s.length - 1) * i / (bil - 1));
+        if (keluar.indexOf(s[idx]) === -1) keluar.push(s[idx]);
+      }
+      return keluar;
+    }
+
+    const kumpulan = {
+      tinggi: pilih(kandidat.filter(r => r.kategori === 'tinggi')),
+      sederhana: pilih(kandidat.filter(r => r.kategori === 'sederhana')),
+      rendah: pilih(kandidat.filter(r => r.kategori === 'rendah'))
+    };
+
+    const konfigurasi = data.konfigurasi || {};
+
+    return {
+      status: 'success',
+      versi: VERSI_BACKEND,
+      kaedah: kaedah,
+      bilangan: bil,
+      had: { bawah: hadBawah, atas: hadAtas },
+      kumpulan: kumpulan,
+      calon: kandidat,
+      komponen: (data.komponen || []).filter(k => k.aktif !== false).sort((a, b) => a.susunan - b.susunan),
+      konfigurasi: konfigurasi,
+      bilDinilai: kandidat.length
+    };
+  }
+
+
+  if (aksi === 'analisisGred') return analisisGred(u, p);
+  if (aksi === 'simulasiSisihanPiawai') return simulasiSisihanPiawai(u, p);
+  return moderasiPT02(u, p);
 }
 
 /* Salinan logik kiraKeputusan backend untuk mod demo. */
@@ -885,6 +1261,21 @@ function komponenAktif() {
 }
 
 /* ================= PEMARKAHAN ================= */
+/** Ambil markah terkini seorang pelajar (termasuk penilai lain) tanpa memuat semua data. */
+function segarMarkahPelajar(angka) {
+  panggil({ action: 'getMarkahPelajar', angkaGiliran: angka }).then(res => {
+    if (!res || res.status !== 'success') return;
+    data.markah = (data.markah || []).filter(m => m.angkaGiliran !== angka).concat(res.markah || []);
+    data.hantar = (data.hantar || []).filter(x => x.angkaGiliran !== angka).concat(res.hantar || []);
+    const baru = (res.keputusan || [])[0];
+    if (baru) data.keputusan = (data.keputusan || []).map(k => k.angkaGiliran === angka ? baru : k);
+    // Jangan lukis semula jika pengguna sudah beralih pelajar atau sedang menaip markah.
+    const fokus = document.activeElement;
+    if (pelajarAktif !== angka || (fokus && fokus.tagName === 'INPUT' && document.getElementById('panelMarkah').contains(fokus))) return;
+    binaPanelMarkah(angka);
+  }).catch(() => { /* kekalkan data sedia ada */ });
+}
+
 function binaSenaraiPelajar() {
   const box = document.getElementById('senaraiPelajar');
   if (!box) return;
@@ -912,7 +1303,7 @@ function binaSenaraiPelajar() {
     btn.dataset.kelas = String(p.kelas || '').trim();
     btn.dataset.kumpulan = String(p.kumpulan || '').trim();
     btn.dataset.angka = p.angkaGiliran;
-    btn.onclick = () => { pelajarAktif = p.angkaGiliran; binaSenaraiPelajar(); binaPanelMarkah(p.angkaGiliran); };
+    btn.onclick = () => { pelajarAktif = p.angkaGiliran; binaSenaraiPelajar(); binaPanelMarkah(p.angkaGiliran); segarMarkahPelajar(p.angkaGiliran); };
     btn.innerHTML = '<div class="flex items-center justify-between gap-2">' +
       '<div class="min-w-0"><p class="font-bold truncate">' + esc(p.nama || '(tiada nama)') + '</p>' +
       '<p class="text-[10px] text-slate-400 font-mono">' + esc(p.angkaGiliran) + '</p></div>' +
@@ -1101,6 +1492,11 @@ function blokCubaan(angka, k, c) {
       'class="w-20 px-2 py-1 rounded border border-slate-300 text-xs font-bold text-center"></div>';
   }
 
+  if (v !== '') {
+    h += '<button type="button" onclick="simpanNilai(\'' + angka + '\',\'' + k.kod + '\',' + c + ',\'\',null)" ' +
+      'class="mt-1.5 text-[10px] font-bold text-red-600 underline">Kosongkan markah</button>';
+  }
+
   const rakan = markahRakan(angka, k.kod, c);
   const kunciRakan = Object.keys(rakan);
   if (kunciRakan.length) {
@@ -1280,7 +1676,7 @@ function binaJadualKoord() {
     bilTapis++;
     const tr = document.createElement('tr');
     tr.className = 'border-b border-slate-100 hover:bg-slate-50 cursor-pointer';
-    tr.onclick = () => { pelajarAktif = row.angkaGiliran; tukarTab('penilai'); binaSenaraiPelajar(); binaPanelMarkah(row.angkaGiliran); };
+    tr.onclick = () => { pelajarAktif = row.angkaGiliran; tukarTab('penilai'); binaSenaraiPelajar(); binaPanelMarkah(row.angkaGiliran); segarMarkahPelajar(row.angkaGiliran); };
     const adaData = komp.some(k => row.komponen[k.kod] && row.komponen[k.kod].markah !== null);
     let html = '<td class="px-3 py-2"><p class="font-bold">' + esc(row.nama) + '</p><p class="text-[10px] text-slate-400 font-mono">' + esc(row.angkaGiliran) + '</p></td>';
     komp.forEach(k => {
@@ -1442,7 +1838,7 @@ function simpanKomponen(kod) {
     skalaMaks: document.getElementById('rk_skala').value,
     bilCubaan: document.getElementById('rk_cubaan').value,
     bilPenilai: document.getElementById('rk_penilai').value,
-    susunan: 0, aktif: true
+    susunan: ((data.komponen || []).find(x => x.kod === kod) || {}).susunan || 0, aktif: true
   }).then(res => { toast(res.message, res.status === 'success' ? 'ok' : 'error'); if (res.status === 'success') muatData(); });
 }
 
@@ -1712,17 +2108,32 @@ function binaJadualData() {
       '<td class="px-2 py-2">' + esc(p.kelas || '—') + '</td>' +
       '<td class="px-2 py-2">' + esc(p.jantina || '—') + '</td>' +
       '<td class="px-2 py-2 text-[10px]">' + esc(String(p.penilai1 || '').split('@')[0] || '—') + '</td>' +
-      '<td class="px-2 py-2 text-[10px]">' + esc(String(p.penilai2 || '').split('@')[0] || '—') + '</td>';
+      '<td class="px-2 py-2 text-[10px]">' + esc(String(p.penilai2 || '').split('@')[0] || '—') + '</td>' +
+      '<td class="px-2 py-2 text-center"><button type="button" data-angka="' + esc(p.angkaGiliran) + '" onclick="padamSatu(this.dataset.angka)" ' +
+      'class="text-[10px] font-bold text-red-700 border border-red-300 rounded-lg px-2 py-1">Padam</button></td>';
     tbody.appendChild(tr);
   });
 
   if (!senarai.length) {
-    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-6 text-slate-400">' +
+    tbody.innerHTML = '<tr><td colspan="8" class="text-center py-6 text-slate-400">' +
       (semua.length ? 'Tiada padanan carian.' : 'Belum ada pelajar. Import atau tambah satu-satu.') + '</td></tr>';
   }
 
   document.getElementById('kiraData').textContent = senarai.length + ' / ' + semua.length + ' pelajar';
   kemasKemasKiniButangPadam();
+}
+
+function padamSatu(angka) {
+  const p = (data.pelajar || []).find(x => x.angkaGiliran === angka) || {};
+  if (!confirm('Padam ' + (p.nama || angka) + '? Semua markah pelajar ini turut dipadam.')) return;
+  panggil({ action: 'padamPelajar', angkaGiliran: angka }).then(res => {
+    toast((res && res.message) || 'Selesai.', res && res.status === 'success' ? 'ok' : 'error');
+    if (res && res.status === 'success') {
+      pilihanData.delete(angka);
+      if (pelajarAktif === angka) { pelajarAktif = null; binaPanelMarkah(null); }
+      muatData();
+    }
+  }).catch(e => toast('Ralat: ' + e.message, 'error'));
 }
 
 function togelPilih(angka, pilih) {
@@ -1767,19 +2178,24 @@ function padamSemua() {
 }
 
 function simpanPelajar() {
+  const angka = document.getElementById('plAngka').value.trim();
+  const sedia = (data.pelajar || []).find(x => x.angkaGiliran === angka) || {};
+  // Medan dibiarkan kosong = kekalkan nilai sedia ada.
+  const isi = (id, medan) => document.getElementById(id).value.trim() || sedia[medan] || '';
   panggil({
     action: 'simpanPelajar',
-    angkaGiliran: document.getElementById('plAngka').value,
-    nama: document.getElementById('plNama').value,
-    noKP: document.getElementById('plKP').value,
-    kelas: document.getElementById('plKelas').value,
-    jantina: document.getElementById('plJantina').value,
-    penilai1: document.getElementById('plP1').value,
-    penilai2: document.getElementById('plP2').value
+    angkaGiliran: angka,
+    nama: isi('plNama', 'nama'),
+    noKP: isi('plKP', 'noKP'),
+    kelas: isi('plKelas', 'kelas'),
+    kumpulan: isi('plKumpulan', 'kumpulan'),
+    jantina: isi('plJantina', 'jantina'),
+    penilai1: isi('plP1', 'penilai1'),
+    penilai2: isi('plP2', 'penilai2')
   }).then(res => {
     toast(res.message, res.status === 'success' ? 'ok' : 'error');
     if (res.status === 'success') {
-      ['plAngka', 'plNama', 'plKP', 'plKelas', 'plP1', 'plP2'].forEach(id => document.getElementById(id).value = '');
+      ['plAngka', 'plNama', 'plKP', 'plKelas', 'plKumpulan', 'plP1', 'plP2'].forEach(id => document.getElementById(id).value = '');
       document.getElementById('plJantina').value = '';
       muatData();
     }
@@ -1928,7 +2344,7 @@ function binaRekodPrestasi() {
   senarai.forEach((r, i) => {
     const tr = document.createElement('tr');
     tr.className = 'hover:bg-slate-50 cursor-pointer';
-    tr.onclick = () => { pelajarAktif = r.angkaGiliran; tukarTab('penilai'); binaSenaraiPelajar(); binaPanelMarkah(r.angkaGiliran); };
+    tr.onclick = () => { pelajarAktif = r.angkaGiliran; tukarTab('penilai'); binaSenaraiPelajar(); binaPanelMarkah(r.angkaGiliran); segarMarkahPelajar(r.angkaGiliran); };
     const warna = !r.adaMarkah ? 'text-slate-300' : (r.jumlah >= 60 ? 'text-emerald-700' : (r.jumlah >= 40 ? 'text-amber-700' : 'text-red-600'));
     tr.innerHTML =
       '<td class="px-2 py-2 text-center text-slate-400">' + (i + 1) + '</td>' +
