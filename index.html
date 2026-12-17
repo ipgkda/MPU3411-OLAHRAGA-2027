@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <!--
   LOG PERUBAHAN
+  v2.3.0-pantas — 2026-12-17
+    - Senarai Nama LAM-PT-04-04 hanya memaparkan pelajar bergred A+ dan F (gagal).
   v2.2.0-pantas — 2026-12-17
     - Tambah tab Senarai Nama LAM-PT-04-04 (penapis kelas & kumpulan, cetak).
   v2.1.0-pantas — 2026-12-17 (hanya fungsi yang tiada ditambah; reka bentuk asal dikekalkan)
@@ -286,7 +288,7 @@
         <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
           <div>
             <h2 class="font-bold text-sm">Senarai Nama LAM-PT-04-04</h2>
-            <p class="text-[11px] text-slate-500">Senarai nama pelajar mengikut kelas dan kumpulan. Susunan: kelas, kemudian nama.</p>
+            <p class="text-[11px] text-slate-500">Hanya pelajar bergred A+ (cemerlang amat) dan F (gagal). Susunan: kelas, kemudian nama.</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <select id="snKelas" onchange="binaSenaraiNama()" class="px-2 py-2 rounded-lg border border-slate-200 text-xs"></select>
@@ -304,7 +306,7 @@
               <th class="px-2 py-2.5 text-left">No. KP</th>
               <th class="px-2 py-2.5 text-left">Kelas</th>
               <th class="px-2 py-2.5 text-left">Kumpulan</th>
-              <th class="px-2 py-2.5 text-left">Jantina</th>
+              <th class="px-2 py-2.5 text-left">Gred</th>
             </tr></thead>
             <tbody id="badanSenarai" class="divide-y divide-slate-100 bg-white"></tbody>
           </table>
@@ -433,7 +435,7 @@
    semua data disimpan dalam pelayar (localStorage) supaya boleh diuji tanpa backend. */
 const urlAPI = 'https://script.google.com/macros/s/AKfycbz9MyHFzQANOABO0l6QPc-112Qh5Yp0ZJfkvtx6ekJanxMfCihZOH0YkLGu9z8Hlk4p/exec';
 const MOD_DEMO = urlAPI.indexOf('GANTI_URL_EXEC_ANDA') !== -1 || /[?&]demo=1/.test(location.search);
-const VERSI_FRONTEND = 'v2.2.0-pantas';   // 2026-12-17
+const VERSI_FRONTEND = 'v2.3.0-pantas';   // 2026-12-17
 
 let sesi = null;
 let data = { pelajar: [], komponen: [], band: [], markah: [], hantar: [], keputusan: [], konfigurasi: {}, penilai: [] };
@@ -2773,7 +2775,11 @@ function binaSenaraiNama() {
 
   const kelas = document.getElementById('snKelas').value;
   const kumpulan = document.getElementById('snKumpulan').value;
+  const gredPetak = {};
+  (data.keputusan || []).forEach(r => { gredPetak[String(r.angkaGiliran).trim()] = r.gred || ''; });
+  const GRED_SENARAI = ['A+', 'F'];
   const senarai = pela
+    .filter(p => GRED_SENARAI.indexOf(gredPetak[String(p.angkaGiliran).trim()]) !== -1)
     .filter(p => (!kelas || String(p.kelas || '').trim() === kelas) &&
                  (!kumpulan || String(p.kumpulan || '').trim() === kumpulan))
     .sort((a, b) => String(a.kelas || '').localeCompare(String(b.kelas || ''), 'ms') ||
@@ -2788,17 +2794,20 @@ function binaSenaraiNama() {
     '<td class="px-2 py-2 font-mono text-[11px]">' + esc(p.noKP || '—') + '</td>' +
     '<td class="px-2 py-2">' + esc(p.kelas || '—') + '</td>' +
     '<td class="px-2 py-2">' + esc(p.kumpulan || '—') + '</td>' +
-    '<td class="px-2 py-2">' + esc(p.jantina || '—') + '</td>' +
+    '<td class="px-2 py-2 font-bold ' + (gredPetak[String(p.angkaGiliran).trim()] === 'F' ? 'text-red-600' : 'text-emerald-700') + '">' +
+      esc(gredPetak[String(p.angkaGiliran).trim()]) + '</td>' +
     '</tr>').join('') ||
-    '<tr><td colspan="7" class="text-center py-6 text-slate-400">Tiada pelajar untuk dipaparkan.</td></tr>';
+    '<tr><td colspan="7" class="text-center py-6 text-slate-400">Tiada pelajar bergred A+ atau F.</td></tr>';
 
   const ringkas = document.getElementById('ringkasSenarai');
-  if (ringkas) ringkas.textContent = senarai.length + ' / ' + pela.length + ' pelajar' +
+  if (ringkas) ringkas.textContent = senarai.length + ' pelajar (gred A+ / F) daripada ' + pela.length + ' pelajar' +
     (kelas ? ' · kelas ' + kelas : '') + (kumpulan ? ' · kumpulan ' + kumpulan : '');
 }
 
 function cetakSenaraiNama() {
   if (!senaraiNamaCache.length) { toast('Tiada pelajar untuk dicetak.', 'warn'); return; }
+  const gredPetak = {};
+  (data.keputusan || []).forEach(r => { gredPetak[String(r.angkaGiliran).trim()] = r.gred || ''; });
   const konf = data.konfigurasi || {};
   const kelas = document.getElementById('snKelas').value;
   const kumpulan = document.getElementById('snKumpulan').value;
@@ -2816,6 +2825,7 @@ function cetakSenaraiNama() {
     barisMaklumat('KOD KURSUS', konf.kodKursus || '') +
     barisMaklumat('KELAS', kelas || 'Semua') +
     barisMaklumat('KUMPULAN', kumpulan || 'Semua') +
+    barisMaklumat('GRED', 'A+ dan F (gagal)') +
     barisMaklumat('BIL. PELAJAR', String(senaraiNamaCache.length)) +
     barisMaklumat('TARIKH CETAK', new Date().toLocaleDateString('ms-MY', { day: '2-digit', month: '2-digit', year: 'numeric' })) +
     '</table>';
@@ -2828,7 +2838,7 @@ function cetakSenaraiNama() {
     '<th style="' + keliling + '">No. KP</th>' +
     '<th style="' + keliling + '">Kelas</th>' +
     '<th style="' + keliling + '">Kumpulan</th>' +
-    '<th style="' + keliling + '">Jantina</th>' +
+    '<th style="' + keliling + '">Gred</th>' +
     '<th style="' + keliling + '">Tandatangan</th>' +
     '</tr></thead><tbody>';
 
@@ -2840,7 +2850,7 @@ function cetakSenaraiNama() {
       '<td style="' + keliling + 'text-align:center">' + esc(p.noKP || '') + '</td>' +
       '<td style="' + keliling + 'text-align:center">' + esc(p.kelas || '') + '</td>' +
       '<td style="' + keliling + 'text-align:center">' + esc(p.kumpulan || '') + '</td>' +
-      '<td style="' + keliling + 'text-align:center">' + esc(p.jantina || '') + '</td>' +
+      '<td style="' + keliling + 'text-align:center;font-weight:bold">' + esc(gredPetak[String(p.angkaGiliran).trim()] || '') + '</td>' +
       '<td style="' + keliling + '"></td>' +
       '</tr>';
   });
