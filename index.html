@@ -3474,8 +3474,13 @@ function tukarTab(nama) {
   if (panel) panel.classList.remove('hidden');
   document.querySelectorAll('.tab-btn').forEach(b => {
     const aktif = b.dataset.tab === nama;
-    b.className = 'tab-btn px-3 py-2.5 text-xs font-bold border-b-2 whitespace-nowrap ' +
-      (aktif ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500 hover:text-slate-800');
+    // JANGAN bina semula className — kelas 'koord-only' mesti kekal supaya
+    // log masuk semula (penilai <-> koordinator) boleh membuka tab semula.
+    b.classList.toggle('border-teal-600', aktif);
+    b.classList.toggle('text-teal-700', aktif);
+    b.classList.toggle('border-transparent', !aktif);
+    b.classList.toggle('text-slate-500', !aktif);
+    b.classList.toggle('hover:text-slate-800', !aktif);
   });
 
   // Tab analisis: muat data bila dibuka
