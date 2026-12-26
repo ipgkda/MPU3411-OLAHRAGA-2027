@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sistem Pemarkahan MPU3411 — Olahraga</title>
 <script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
   body{font-family:ui-sans-serif,system-ui,'Segoe UI',Roboto,sans-serif}
   ::-webkit-scrollbar{width:8px;height:8px}
@@ -62,6 +65,72 @@
     #cetakContainer{display:block!important}
   }
   #cetakContainer{display:none}
+</style>
+<style>
+/* ===== Tema "Kapur & Dakwat" (adaptasi DESIGN.md Enam Lorong untuk MPU3411) ===== */
+:root{
+  --mpu-kapur:#EEF1EC; --mpu-kertas:#FFFFFF; --mpu-dakwat:#14201B; --mpu-dakwat-2:#50605A;
+  --mpu-garis:#D3DAD4; --mpu-garis-kuat:#7C8B84; --mpu-papan-teks-2:#A9B8B0; --mpu-lampu:#FFC93C;
+  --mpu-ok:#0F6540; --mpu-ok-muda:#E1F2E9; --mpu-ralat:#A61B1B; --mpu-ralat-muda:#FDE9E7;
+  --mpu-nav-bawah:60px;
+}
+body{background:var(--mpu-kapur)!important;color:var(--mpu-dakwat)!important}
+/* Bar atas dakwat — paparan aktif bergaris lampu */
+header{background:var(--mpu-dakwat)!important;border-bottom:none!important}
+header h1{color:#fff!important}
+header p{color:var(--mpu-papan-teks-2)!important}
+#sesiNama{color:#fff!important}
+#sesiPeranan{color:var(--mpu-papan-teks-2)!important}
+.tab-btn{color:var(--mpu-papan-teks-2)!important;border-bottom-color:transparent!important;font-weight:700!important}
+.tab-btn:hover{color:#fff!important}
+.tab-btn.border-teal-600{color:var(--mpu-lampu)!important;border-bottom-color:var(--mpu-lampu)!important}
+/* Permukaan kertas, bucu 6px, tanpa bayang */
+.card{background:var(--mpu-kertas)!important;border:1px solid var(--mpu-garis)!important;border-radius:6px!important;box-shadow:none!important}
+/* Papan skor: kad statistik dakwat, angka lampu */
+.stat-grad,.stat-indigo,.stat-rose,.stat-slate{background:var(--mpu-dakwat)!important;border-radius:6px!important}
+.stat-grad .text-2xl,.stat-indigo .text-2xl,.stat-rose .text-2xl,.stat-slate .text-2xl{color:var(--mpu-lampu)!important;font-variant-numeric:tabular-nums}
+.stat-grad .text-\[9px\],.stat-indigo .text-\[9px\],.stat-rose .text-\[9px\],.stat-slate .text-\[9px\]{color:var(--mpu-papan-teks-2)!important}
+/* Butang utama dakwat/putih; aksen teal → dakwat */
+.bg-teal-700,.bg-teal-600{background:var(--mpu-dakwat)!important;border-color:var(--mpu-dakwat)!important}
+.hover\:bg-teal-800:hover,.hover\:bg-teal-800:focus{background:#0b1512!important}
+.bg-indigo-700,.bg-indigo-800{background:var(--mpu-dakwat)!important}
+.bg-emerald-700{background:var(--mpu-ok)!important}
+.text-teal-700{color:var(--mpu-dakwat-2)!important}
+.border-teal-600{border-color:var(--mpu-dakwat)!important}
+/* Fokus jelas: 3px dakwat + cincin putih */
+:focus-visible{outline:3px solid var(--mpu-dakwat)!important;outline-offset:2px;box-shadow:0 0 0 5px #fff!important}
+.tab-btn:focus-visible,.btn-gelap:focus-visible{outline-color:var(--mpu-lampu)!important;box-shadow:0 0 0 4px var(--mpu-dakwat)!important}
+/* Tipografi paparan: Saira Condensed untuk tajuk & angka */
+h1,h2,h3,.mpu-display{font-family:'Saira Condensed','Bahnschrift','Roboto Condensed','Arial Narrow',system-ui,sans-serif!important;letter-spacing:-.01em}
+h1{font-weight:800!important}
+.stat-grad .text-2xl,.stat-indigo .text-2xl,.stat-rose .text-2xl,.stat-slate .text-2xl,#panelMarkah .text-2xl{font-family:'Saira Condensed','Bahnschrift','Roboto Condensed','Arial Narrow',sans-serif!important;font-weight:800!important}
+/* Ikon SVG inline sejajar teks */
+.mpu-ikon{display:inline-flex;vertical-align:-.18em;width:1em;height:1em;flex:none}
+.mpu-ikon svg{width:100%;height:100%;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* Bar tindakan bawah (telefon, <760px) */
+#navBawah{display:none}
+@media (max-width:760px){
+  header nav{display:none!important}
+  #navBawah{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--mpu-dakwat);height:var(--mpu-nav-bawah);padding-bottom:env(safe-area-inset-bottom)}
+  #navBawah button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:none;color:var(--mpu-papan-teks-2);font-size:10px;font-weight:700;min-height:44px;cursor:pointer}
+  #navBawah button.mpu-aktif{color:var(--mpu-lampu)}
+  #navBawah .mpu-ikon{width:20px;height:20px}
+  main{padding-bottom:calc(var(--mpu-nav-bawah) + 16px)!important}
+  #toast{bottom:calc(var(--mpu-nav-bawah) + 10px)!important}
+}
+/* Dialog "Lagi" */
+dialog.mpu-dialog{border:1px solid var(--mpu-garis);border-radius:12px;padding:0;width:min(92vw,360px);box-shadow:0 10px 24px rgba(20,32,27,.18)}
+dialog.mpu-dialog::backdrop{background:rgba(20,32,27,.45)}
+dialog.mpu-dialog .mpu-dialog-kepala{background:var(--mpu-dakwat);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+dialog.mpu-dialog .mpu-dialog-isi{padding:8px}
+dialog.mpu-dialog button.mpu-pilih-tab{display:flex;width:100%;align-items:center;gap:10px;padding:12px;background:none;border:none;border-bottom:1px solid var(--mpu-garis);font-size:14px;font-weight:600;color:var(--mpu-dakwat);cursor:pointer;min-height:44px;text-align:left}
+dialog.mpu-dialog button.mpu-pilih-tab:hover{background:#F4F6F2}
+dialog.mpu-dialog button.mpu-pilih-tab:last-child{border-bottom:none}
+/* Toast boleh ditutup (5s) */
+#toast>div{position:relative}
+.toast-tutup{position:absolute;top:6px;right:6px;background:none;border:none;color:rgba(255,255,255,.7);font-size:14px;line-height:1;cursor:pointer;padding:4px}
+.toast-tutup:hover{color:#fff}
+@media (prefers-reduced-motion:reduce){#navBawah button,dialog.mpu-dialog{transition:none!important;animation:none!important}}
 </style>
 <style>
 /* ===== Oil UI design tokens (agent skill oil-ui) ===== */
@@ -530,11 +599,53 @@
         </div>
         <p class="text-[10px] text-slate-400 mt-2">Padam pelajar turut memadam semua markah dan rekod penghantaran pelajar itu.</p>
       </div>
+
+      <!-- ===== AUTO LANTIK PENILAI 2 (lintas kelas) ===== -->
+      <div class="card p-4 mt-4">
+        <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+          <div>
+            <h2 class="font-bold text-sm">⚡ Auto Lantik Penilai 2 (Lintas Kelas)</h2>
+            <p class="text-[11px] text-slate-500">Pensyarah kelas sendiri = Penilai 1. Sistem mencadangkan pensyarah dari <b>kelas lain</b> sebagai Penilai 2 — boleh putar automatik, rawak, atau pilih manual.</p>
+          </div>
+          <button onclick="binaAutoP2()" class="text-xs font-bold bg-indigo-700 text-white px-3 py-2 rounded-lg">Jana cadangan</button>
+        </div>
+        <div id="panelAutoP2" class="hidden">
+          <div class="overflow-auto rounded-lg border border-slate-200 mb-3">
+            <table class="w-full text-xs border-collapse min-w-[560px]">
+              <thead class="bg-slate-900 text-white">
+                <tr>
+                  <th class="px-3 py-2 text-left">Kelas</th>
+                  <th class="px-3 py-2 text-left">Bil. Pelajar</th>
+                  <th class="px-3 py-2 text-left">Penilai 1 (kelas sendiri)</th>
+                  <th class="px-3 py-2 text-left">Penilai 2 (dari kelas lain)</th>
+                </tr>
+              </thead>
+              <tbody id="badanAutoP2" class="divide-y divide-slate-100 bg-white"></tbody>
+            </table>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="putarP2()" class="text-xs font-bold bg-white border border-indigo-300 text-indigo-700 px-3 py-2 rounded-lg">🔄 Putar automatik</button>
+            <button onclick="rawakP2()" class="text-xs font-bold bg-white border border-slate-300 text-slate-600 px-3 py-2 rounded-lg">🎲 Rawak (kelas berbeza)</button>
+            <button onclick="terapkanP2()" id="btnTerapP2" class="text-xs font-bold bg-indigo-700 text-white px-4 py-2 rounded-lg">Terapkan ke sheet</button>
+            <span class="text-[10px] text-slate-500 self-center">Penilai 2 tidak boleh sama dengan Penilai 1 dan mesti dari kelas berbeza.</span>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 </div>
 
 <div id="toast" class="fixed bottom-5 right-5 z-40 space-y-2" role="status" aria-live="polite"></div>
+
+<!-- Bar tindakan bawah (telefon <760px) + dialog "Lagi" -->
+<nav id="navBawah" aria-label="Navigasi utama"></nav>
+<dialog id="dialogLagi" class="mpu-dialog">
+  <div class="mpu-dialog-kepala">
+    <span style="font-weight:700">Semua Halaman</span>
+    <button onclick="document.getElementById('dialogLagi').close()" aria-label="Tutup" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;padding:4px">✕</button>
+  </div>
+  <div class="mpu-dialog-isi" id="isiDialogLagi"></div>
+</dialog>
 <div id="cetakContainer"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
@@ -1054,13 +1165,102 @@ function gredDemo(m) {
   return { gred: 'F', mata: 0.67 };
 }
 
+/* Ikon SVG inline (set konsisten — tiada emoji) */
+function ikon(nama) {
+  const p = {
+    edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+    chart: '<path d="M3 3v18h18"/><path d="M7 15v-4M12 15V7M17 15v-7"/>',
+    sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/>',
+    scale: '<path d="M12 3v18M8 21h8"/><path d="M6 7h12"/><path d="M6 7 3 13a3 3 0 0 0 6 0Z"/><path d="M18 7l-3 6a3 3 0 0 0 6 0Z"/>',
+    print: '<path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6Z"/>',
+    file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/>',
+    filetext: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M16 13H8M16 17H8M10 9H8"/>',
+    excel: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="m9 12 6 6M15 12l-6 6"/>',
+    word: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13l1.5 4L11 13M11 13l1.5 4L14 13"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+    upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
+    bolt: '<path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z"/>',
+    rotate: '<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/>',
+    dice: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1"/><circle cx="15.5" cy="15.5" r="1"/><circle cx="15.5" cy="8.5" r="1"/><circle cx="8.5" cy="15.5" r="1"/><circle cx="12" cy="12" r="1"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    checksq: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m8 12 3 3 5-6"/>',
+    book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    trash: '<path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6M14 11v6"/>',
+    sync: '<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/>',
+    users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    grid: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
+    target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+    send: '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/>',
+    cog: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>'
+  };
+  return '<span class="mpu-ikon" aria-hidden="true"><svg viewBox="0 0 24 24">' + (p[nama] || p.file) + '</svg></span>';
+}
+
+/* Bar bawah telefon: 4 halaman utama + "Lagi" (dialog semua halaman) */
+const NAV_BAWAH = [
+  { tab: 'penilai', label: 'Pemarkahan', ikon: 'edit' },
+  { tab: 'amali', label: 'Amali HP3', ikon: 'checksq' },
+  { tab: 'koordinator', label: 'Semua Pelajar', ikon: 'grid' },
+  { tab: 'analisis', label: 'Analisis', ikon: 'chart' }
+];
+const SEMUA_TAB_NAV = [
+  { tab: 'penilai', label: 'Pemarkahan', ikon: 'edit' },
+  { tab: 'amali', label: 'Ujian Amali HP3', ikon: 'checksq' },
+  { tab: 'koordinator', label: 'Semua Pelajar', ikon: 'grid' },
+  { tab: 'rekod', label: 'Rekod Prestasi', ikon: 'filetext' },
+  { tab: 'analisis', label: 'Analisis Gred', ikon: 'chart' },
+  { tab: 'simulasi', label: 'Simulasi SP', ikon: 'sliders' },
+  { tab: 'moderasi', label: 'Moderasi LAM-PT-02', ikon: 'scale' },
+  { tab: 'cetak', label: 'Cetak LAM-PT-04-01', ikon: 'print' },
+  { tab: 'rubrik', label: 'Tetapan Rubrik', ikon: 'cog' },
+  { tab: 'tetapan', label: 'Pelajar & Penilai', ikon: 'users' }
+];
+
+function binaNavBawah() {
+  const nav = document.getElementById('navBawah');
+  if (!nav) return;
+  const koord = semakKoord();
+  const utama = NAV_BAWAH.filter(n => koord || n.tab === 'penilai' || n.tab === 'amali');
+  nav.innerHTML = utama.map(n =>
+    '<button data-nav="' + n.tab + '" class="' + (tabAktif === n.tab ? 'mpu-aktif' : '') + '">' +
+    ikon(n.ikon) + '<span>' + n.label + '</span></button>'
+  ).join('') +
+    '<button data-nav="__lagi">' + ikon('grid') + '<span>Lagi</span></button>';
+  nav.querySelectorAll('button[data-nav]').forEach(b => {
+    b.onclick = () => {
+      const t = b.dataset.nav;
+      if (t === '__lagi') { bukaDialogLagi(); return; }
+      tukarTab(t);
+      binaNavBawah();
+    };
+  });
+}
+
+function bukaDialogLagi() {
+  const isi = document.getElementById('isiDialogLagi');
+  const koord = semakKoord();
+  isi.innerHTML = SEMUA_TAB_NAV.filter(n => koord || ['penilai', 'amali', 'cetak'].includes(n.tab))
+    .map(n => '<button class="mpu-pilih-tab" data-tab="' + n.tab + '">' + ikon(n.ikon) + n.label + '</button>').join('');
+  isi.querySelectorAll('button[data-tab]').forEach(b => {
+    b.onclick = () => {
+      document.getElementById('dialogLagi').close();
+      tukarTab(b.dataset.tab);
+      binaNavBawah();
+    };
+  });
+  document.getElementById('dialogLagi').showModal();
+}
+
 function toast(msg, jenis) {
   const el = document.createElement('div');
   const warna = jenis === 'error' ? 'bg-red-600' : jenis === 'warn' ? 'bg-amber-600' : 'bg-slate-900';
   el.className = warna + ' text-white text-xs font-bold px-4 py-3 rounded-lg shadow-lg max-w-xs';
-  el.textContent = msg;
+  el.innerHTML = '<span>' + esc(msg) + '</span>' +
+    '<button class="toast-tutup" aria-label="Tutup notifikasi">✕</button>';
+  el.querySelector('.toast-tutup').onclick = () => el.remove();
   document.getElementById('toast').appendChild(el);
-  setTimeout(() => el.remove(), 4200);
+  setTimeout(() => el.remove(), 5000);
 }
 /* ================= LOGIN ================= */
 function logMasuk() {
@@ -2521,6 +2721,163 @@ function lantikPenilaiPrompt(angka) {
     }).catch(e => toast('Ralat: ' + e.message, 'error'));
 }
 
+/* ================= AUTO LANTIK PENILAI 2 (LINTAS KELAS) ================= */
+/* Setiap pensyarah ialah Penilai 1 bagi kelasnya sendiri; Penilai 2 ialah
+   pensyarah dari kelas lain. Koordinator boleh putar automatik, rawak, atau
+   pilih manual, kemudian terapkan secara PUKAL (action lantikPenilaiPukal). */
+
+let petaAutoP2 = []; // [{ kelas, bilangan, p1, p2, senaraiAngka }]
+
+function binaAutoP2() {
+  const panel = document.getElementById('panelAutoP2');
+  if (!semakKoord()) { toast('Hanya koordinator boleh melantik penilai.', 'warn'); return; }
+
+  // 1) Kelompokkan pelajar ikut kelas + kenal pasti Penilai 1 dominan setiap kelas
+  const ikutKelas = {};
+  (data.pelajar || []).forEach(p => {
+    const kelas = String(p.kelas || '').trim() || '(tiada kelas)';
+    (ikutKelas[kelas] = ikutKelas[kelas] || []).push(p);
+  });
+  const kelasSenarai = Object.keys(ikutKelas).sort();
+
+  // 2) Senarai pensyarah (semua pengguna aktif)
+  const pensyarah = (data.senaraiPenilai || data.penilai || [])
+    .filter(u => u.aktif !== false)
+    .map(u => ({ email: String(u.email || '').toLowerCase(), nama: String(u.nama || u.email || '') }));
+
+  // 3) Kenal pasti "kelas sendiri" setiap pensyarah (kelas tempat dia dominan sebagai P1)
+  const kelasPensyarah = {};
+  kelasSenarai.forEach(kelas => {
+    const kira = {};
+    ikutKelas[kelas].forEach(p => {
+      const e = String(p.penilai1 || '').trim().toLowerCase();
+      if (e) kira[e] = (kira[e] || 0) + 1;
+    });
+    const teratas = Object.keys(kira).sort((a, b) => kira[b] - kira[a])[0];
+    if (teratas) kelasPensyarah[teratas] = kelas;
+  });
+
+  petaAutoP2 = kelasSenarai.map(kelas => {
+    const pelajarKelas = ikutKelas[kelas];
+    const kira = {};
+    pelajarKelas.forEach(p => {
+      const e = String(p.penilai1 || '').trim().toLowerCase();
+      if (e) kira[e] = (kira[e] || 0) + 1;
+    });
+    const p1 = Object.keys(kira).sort((a, b) => kira[b] - kira[a])[0] || '';
+    const senaraiAngka = pelajarKelas
+      .filter(p => String(p.penilai1 || '').trim().toLowerCase() === p1)
+      .map(p => p.angkaGiliran);
+    return { kelas: kelas, bilangan: pelajarKelas.length, p1: p1, p2: '', senaraiAngka: senaraiAngka };
+  }).filter(x => x.p1); // hanya kelas yang ada Penilai 1 dikenali
+
+  // 4) Cadangan lalai: putaran kelas → kelas berikutnya
+  putarP2(true);
+
+  // 5) Calon Penilai 2 = semua pengguna berdaftar + semua emel P1 kelas lain
+  //    (lindungi kes P1 belum berdaftar sebagai pengguna)
+  const kolamP1 = petaAutoP2.map(x => x.p1).filter(Boolean);
+  const calon = pensyarah.slice();
+  kolamP1.forEach(e => {
+    if (!calon.some(u => u.email === e)) calon.push({ email: e, nama: namaPenilai(e) });
+  });
+
+  // 6) Papar jadual
+  const badan = document.getElementById('badanAutoP2');
+  badan.innerHTML = petaAutoP2.map((x, i) => {
+    const namaP1 = namaPenilai(x.p1);
+    const pilihan = calon
+      .filter(u => u.email !== x.p1)
+      .map(u => {
+        const kelasSendiri = kelasPensyarah[u.email];
+        const label = u.nama + (kelasSendiri ? ' (' + kelasSendiri + ')' : '') + ' — ' + u.email;
+        return '<option value="' + esc(u.email) + '"' + (u.email === x.p2 ? ' selected' : '') + '>' + esc(label) + '</option>';
+      }).join('');
+    return '<tr>' +
+      '<td class="px-3 py-2 font-bold">' + esc(x.kelas) + '</td>' +
+      '<td class="px-3 py-2 text-center">' + x.bilangan + '</td>' +
+      '<td class="px-3 py-2">' + esc(namaP1) + '<br><span class="text-[10px] text-slate-400 font-mono">' + esc(x.p1) + '</span></td>' +
+      '<td class="px-3 py-2"><select onchange="pilihP2(' + i + ', this.value)" class="w-full px-2 py-1.5 rounded border border-slate-300 text-xs">' + pilihan + '</select></td>' +
+      '</tr>';
+  }).join('');
+
+  panel.classList.remove('hidden');
+  toast(petaAutoP2.length + ' kelas dikenal pasti. Semak cadangan Penilai 2, kemudian Terapkan.', 'ok');
+}
+
+function pilihP2(indeks, email) {
+  if (petaAutoP2[indeks]) petaAutoP2[indeks].p2 = email;
+}
+
+/** Putaran kitaran: kelas i mendapat pensyarah kelas i+1 (kelas terakhir → kelas pertama). */
+function putarP2(senyap) {
+  if (!petaAutoP2.length) { toast('Jana cadangan dahulu.', 'warn'); return; }
+  const n = petaAutoP2.length;
+  petaAutoP2.forEach((x, i) => {
+    const sumber = petaAutoP2[(i + 1) % n];
+    // Jika P1 kelas ini sama dengan P1 kelas sumber (dua kelas seorang pensyarah), lonjak satu lagi
+    let p2 = sumber.p1;
+    let lompat = 1;
+    while (p2 && p2 === x.p1 && lompat <= n) {
+      p2 = petaAutoP2[(i + 1 + lompat) % n].p1;
+      lompat++;
+    }
+    x.p2 = p2 !== x.p1 ? p2 : '';
+  });
+  kemasKiniPilihanP2();
+  if (!senyap) toast('Cadangan diputar: setiap kelas dinilai oleh pensyarah kelas berikutnya.', 'ok');
+}
+
+/** Rawak: setiap kelas mendapat pensyarah dari kelas lain (bukan P1 sendiri). */
+function rawakP2() {
+  if (!petaAutoP2.length) { toast('Jana cadangan dahulu.', 'warn'); return; }
+  const kolam = petaAutoP2.map(x => x.p1).filter(Boolean);
+  petaAutoP2.forEach(x => {
+    const calon = kolam.filter(e => e !== x.p1);
+    x.p2 = calon.length ? calon[Math.floor(Math.random() * calon.length)] : '';
+  });
+  kemasKiniPilihanP2();
+  toast('Cadangan rawak dijana (semua Penilai 2 dari kelas berbeza).', 'ok');
+}
+
+/** Segar semula elemen <select> mengikut nilai petaAutoP2 semasa. */
+function kemasKiniPilihanP2() {
+  document.querySelectorAll('#badanAutoP2 select').forEach((sel, i) => {
+    if (petaAutoP2[i]) sel.value = petaAutoP2[i].p2 || '';
+  });
+}
+
+/** Terapkan: hantar senarai pukal { angkaGiliran, penilai2 } ke backend. */
+async function terapkanP2() {
+  if (!semakKoord()) { toast('Hanya koordinator.', 'warn'); return; }
+  const tanpaP2 = petaAutoP2.filter(x => !x.p2);
+  if (tanpaP2.length) {
+    if (!confirm(tanpaP2.length + ' kelas belum ada Penilai 2 dan akan DILANGKAU. Teruskan?')) return;
+  }
+  const senarai = [];
+  petaAutoP2.forEach(x => {
+    if (!x.p2) return;
+    if (x.p2 === x.p1) return; // dilindungi
+    x.senaraiAngka.forEach(angka => senarai.push({ angkaGiliran: angka, penilai2: x.p2 }));
+  });
+  if (!senarai.length) { toast('Tiada pelajar untuk dikemas kini.', 'warn'); return; }
+
+  const btn = document.getElementById('btnTerapP2');
+  btn.disabled = true; btn.textContent = 'Menerapkan…';
+  try {
+    const res = await panggil({ action: 'lantikPenilaiPukal', senarai: senarai });
+    if (res && res.status === 'success') {
+      toast(res.message, 'ok');
+      muatData();
+    } else {
+      toast((res && res.message) || 'Gagal terapkan.', 'error');
+    }
+  } catch (e) {
+    toast('Ralat: ' + e.message + ' (pastikan Code.gs v3.0.1+ sudah di-deploy)', 'error');
+  }
+  btn.disabled = false; btn.textContent = 'Terapkan ke sheet';
+}
+
 function binaSenaraiPenilai() {
   const box = document.getElementById('senaraiPenilai');
   if (!box) return;
@@ -3083,6 +3440,28 @@ function barisMaklumat(label, nilai) {
   return '<tr><td style="width:110px;font-weight:bold">' + esc(label) + '</td><td>: ' + esc(nilai) + '</td></tr>';
 }
 
+/* Ganti emoji pada butang/tajuk statik dengan ikon SVG set konsisten.
+   Di jalankan sekali selepas DOM sedia (emoji dalam HTML dinamik yang
+   dibina dengan ikon() tidak terjejas — sudah SVG). */
+const PETA_EMOJI_IKON = {
+  '⚡': 'bolt', '🔄': 'rotate', '🎲': 'dice', '🖨': 'print', '🖨️': 'print',
+  '📄': 'file', '📝': 'word', '📊': 'chart', '✅': 'checksq', '📖': 'book',
+  '⬇': 'download', '⬆': 'upload', '＋': 'plus', '🎯': 'target', '🗑': 'trash',
+  '🔄': 'rotate', '✔': 'check', '✨': 'bolt'
+};
+function gantiIkon(akar) {
+  const el = akar || document.body;
+  el.querySelectorAll('button, h2, h3').forEach(b => {
+    let h = b.innerHTML;
+    for (const [emo, nama] of Object.entries(PETA_EMOJI_IKON)) {
+      if (h.indexOf(emo) !== -1 && h.indexOf('mpu-ikon') === -1) {
+        h = h.split(emo).join(ikon(nama));
+      }
+    }
+    if (h !== b.innerHTML) b.innerHTML = h;
+  });
+}
+
 /* ================= UTIL ================= */
 function esc(v) {
   return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -3105,6 +3484,7 @@ function tukarTab(nama) {
   if (nama === 'moderasi' && !dataModerasi) janaModerasi();
   if (nama === 'amali') { binaSenaraiAmali(); if (amaliAktif) binaPanelAmali(amaliAktif); }
   if (nama === 'simulasi') { isiTapisKelasSim(); }
+  binaNavBawah();
 }
 
 /** Isi dropdown kelas simulasi (kekalkan pilihan). */
@@ -3126,6 +3506,8 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { tutupSemak(); tutupRubrikAmali(); }
   });
+  binaNavBawah();
+  gantiIkon();
   console.info('Sistem Pemarkahan MPU3411', VERSI_FRONTEND, MOD_DEMO ? '(mod demo)' : '');
 });
 
