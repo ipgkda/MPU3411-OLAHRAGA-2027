@@ -1,21 +1,4 @@
 <!DOCTYPE html>
-<!--
-  LOG PERUBAHAN
-  v2.4.0-pantas — 2026-12-17
-    - Tetapan Rubrik: jana rubrik automatik daripada PDF atau URL (Google Gemini), sekali sahaja.
-  v2.3.0-pantas — 2026-12-17
-    - Senarai Nama LAM-PT-04-04 hanya memaparkan pelajar bergred A+ dan F (gagal).
-  v2.2.0-pantas — 2026-12-17
-    - Tambah tab Senarai Nama LAM-PT-04-04 (penapis kelas & kumpulan, cetak).
-  v2.1.0-pantas — 2026-12-17 (hanya fungsi yang tiada ditambah; reka bentuk asal dikekalkan)
-    - Markah pelajar disegarkan dari pelayan apabila dipilih (getMarkahPelajar).
-    - Butang "Kosongkan markah" bagi cubaan yang ditanda melalui band rubrik.
-    - Butang "Padam" bagi seorang pelajar (padamPelajar).
-    - Medan Kumpulan pada borang pelajar; nilai sedia ada tidak lagi terpadam bila medan kosong.
-    - Simpan komponen mengekalkan susunan asal.
-    - Mod demo: analisis gred, simulasi, moderasi LAM-PT-02, selaras band, getMarkahPelajar.
-  v2.0.0-pantas — versi asal
--->
 <html lang="ms">
 <head>
 <meta charset="UTF-8">
@@ -30,6 +13,27 @@
   input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
   input[type=number]{-moz-appearance:textfield}
   .band-ok{background:#ecfdf5;border-color:#a7f3d0}
+
+  /* ===== UX v3.1: animasi, kad statistik bergradasi, hover ===== */
+  .tab-panel{animation:fadeIn .28s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .stat-grad{background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;border:none}
+  .stat-grad .lbl{color:rgba(255,255,255,.75)}
+  .stat-indigo{background:linear-gradient(135deg,#3730a3,#4f46e5);color:#fff;border:none}
+  .stat-indigo .lbl{color:rgba(255,255,255,.75)}
+  .stat-rose{background:linear-gradient(135deg,#9f1239,#e11d48);color:#fff;border:none}
+  .stat-rose .lbl{color:rgba(255,255,255,.75)}
+  .stat-slate{background:linear-gradient(135deg,#1e293b,#334155);color:#fff;border:none}
+  .stat-slate .lbl{color:rgba(255,255,255,.7)}
+  .card-hover{transition:transform .16s ease, box-shadow .16s ease}
+  .card-hover:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(15,23,42,.10)}
+  header.app-hdr{background:linear-gradient(90deg,#ffffff 60%,#f0fdfa)}
+  .progress-thin{height:7px;border-radius:999px;background:#e2e8f0;overflow:hidden}
+  .progress-thin>div{height:100%;border-radius:999px;background:linear-gradient(90deg,#0d9488,#14b8a6);transition:width .5s ease}
+  .tab-btn{transition:color .15s ease, border-color .15s ease}
+  .tab-btn:hover{transform:none}
+  .badge-pulse{animation:pulseSoft 1.6s ease-in-out infinite}
+  @keyframes pulseSoft{0%,100%{opacity:1}50%{opacity:.55}}
 
   /* ===== Mesra telefon bimbit ===== */
   @media (max-width: 640px){
@@ -59,6 +63,94 @@
   }
   #cetakContainer{display:none}
 </style>
+<style>
+/* ===== Oil UI design tokens (agent skill oil-ui) ===== */
+:root{--oil-canvas:#F1F5F9;--oil-surface:#FFFFFF;--oil-surface-tint:#F8FAFC;--oil-surface-brand-tint:#F0FDFA;--oil-border:#E2E8F0;--oil-border-strong:#CBD5E1;--oil-ink:#0F172A;--oil-ink-2:#334155;--oil-ink-3:#64748B;--oil-brand:#0D9488;--oil-brand-deep:#0F766E;--oil-brand-bright:#14B8A6;--oil-indigo:#4F46E5;--oil-indigo-deep:#3730A3;--oil-rose:#E11D48;--oil-rose-deep:#9F1239;--oil-amber:#CA8A04;--oil-amber-deep:#A16207;--oil-emerald:#059669;--oil-slate-deep:#1E293B;--oil-ok:var(--oil-emerald);--oil-warn:var(--oil-amber);--oil-err:var(--oil-rose);--oil-info:var(--oil-indigo);--oil-ok-bg:#ECFDF5;--oil-warn-bg:#FEFCE8;--oil-err-bg:#FFF1F2;--oil-info-bg:#EEF2FF;--oil-font:ui-sans-serif,system-ui,'Segoe UI',Roboto,sans-serif;--oil-fs-2xs:10px;--oil-fs-xs:11px;--oil-fs-sm:12px;--oil-fs-base:13px;--oil-fs-md:14px;--oil-fs-lg:16px;--oil-fs-xl:18px;--oil-fs-2xl:22px;--oil-lh-tight:1.25;--oil-lh-body:1.5;--oil-radius-sm:6px;--oil-radius-md:10px;--oil-radius-lg:14px;--oil-radius-full:999px;--oil-shadow-1:0 1px 2px rgba(15,23,42,.06);--oil-shadow-2:0 4px 12px rgba(15,23,42,.08);--oil-shadow-3:0 10px 24px rgba(15,23,42,.10);--oil-shadow-focus:0 0 0 3px rgba(13,148,136,.18);--oil-sp-1:4px;--oil-sp-2:8px;--oil-sp-3:12px;--oil-sp-4:16px;--oil-sp-5:20px;--oil-sp-6:24px;--oil-sp-8:32px;--oil-dur-fast:150ms;--oil-dur-base:280ms;--oil-ease:cubic-bezier(.2,.7,.3,1)}
+.oil-stat{border-radius:var(--oil-radius-lg);color:#fff;border:none;padding:var(--oil-sp-4);min-height:92px;display:flex;flex-direction:column;justify-content:center;gap:var(--oil-sp-1);transition:transform var(--oil-dur-fast) var(--oil-ease),box-shadow var(--oil-dur-fast) var(--oil-ease)}
+.oil-stat:hover{transform:translateY(-2px);box-shadow:var(--oil-shadow-3)}
+.oil-stat .oil-stat-lbl{font-size:var(--oil-fs-2xs);font-weight:600;color:rgba(255,255,255,.75);text-transform:uppercase;letter-spacing:.04em}
+.oil-stat .oil-stat-num{font-size:var(--oil-fs-2xl);font-weight:700;line-height:var(--oil-lh-tight);font-variant-numeric:tabular-nums}
+.oil-stat .oil-stat-sub{font-size:var(--oil-fs-2xs);color:rgba(255,255,255,.7)}
+.oil-stat--teal{background:linear-gradient(135deg,var(--oil-brand-deep),var(--oil-brand))}
+.oil-stat--indigo{background:linear-gradient(135deg,var(--oil-indigo-deep),var(--oil-indigo))}
+.oil-stat--rose{background:linear-gradient(135deg,var(--oil-rose-deep),var(--oil-rose))}
+.oil-stat--slate{background:linear-gradient(135deg,var(--oil-slate-deep),#334155)}
+.oil-table-wrap{overflow-x:auto;border-radius:var(--oil-radius-lg)}
+.oil-table{width:100%;min-width:720px;border-collapse:separate;border-spacing:0;font-size:var(--oil-fs-base);line-height:var(--oil-lh-tight);color:var(--oil-ink);background:var(--oil-surface)}
+.oil-table thead th{position:sticky;top:0;z-index:1;background:var(--oil-surface);color:var(--oil-ink-2);font-size:var(--oil-fs-xs);font-weight:700;text-align:left;padding:var(--oil-sp-2) var(--oil-sp-3);border-bottom:1px solid var(--oil-border);white-space:nowrap}
+.oil-table tbody td{padding:var(--oil-sp-2) var(--oil-sp-3);border-bottom:1px solid var(--oil-border);vertical-align:middle}
+.oil-table tbody tr:nth-child(even) td{background:var(--oil-surface-tint)}
+.oil-table tbody tr:hover td{background:var(--oil-surface-brand-tint)}
+.oil-table .oil-num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.oil-table .oil-grade{text-align:center;white-space:nowrap}
+.oil-table tr.oil-ungraded td{color:var(--oil-ink-3)}
+.oil-table tr.oil-ungraded td.oil-empty{background:var(--oil-err-bg);color:var(--oil-err);font-weight:600}
+.oil-badge-gred{display:inline-block;padding:2px var(--oil-sp-2);border-radius:var(--oil-radius-full);font-size:var(--oil-fs-xs);font-weight:700;line-height:var(--oil-lh-tight);font-variant-numeric:tabular-nums;white-space:nowrap}
+.oil-badge-gred--a{background:var(--oil-ok-bg);color:#065F46}
+.oil-badge-gred--b{background:#EFF6FF;color:#1D4ED8}
+.oil-badge-gred--c{background:var(--oil-warn-bg);color:var(--oil-amber-deep)}
+.oil-badge-gred--d{background:#FFF7ED;color:#C2410C}
+.oil-badge-gred--f{background:var(--oil-err-bg);color:#BE123C}
+.oil-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--oil-sp-2);min-height:40px;padding:0 var(--oil-sp-4);border-radius:var(--oil-radius-md);font-family:inherit;font-size:var(--oil-fs-md);font-weight:600;border:1px solid transparent;cursor:pointer;transition:background var(--oil-dur-fast) var(--oil-ease),border-color var(--oil-dur-fast) var(--oil-ease),color var(--oil-dur-fast) var(--oil-ease),box-shadow var(--oil-dur-fast) var(--oil-ease)}
+.oil-btn:focus-visible{outline:none;box-shadow:var(--oil-shadow-focus)}
+.oil-btn:disabled{opacity:.5;cursor:not-allowed}
+.oil-btn--primary{background:var(--oil-brand);color:#fff}
+.oil-btn--primary:hover:not(:disabled){background:var(--oil-brand-deep)}
+.oil-btn--secondary{background:var(--oil-surface);border-color:var(--oil-border);color:var(--oil-ink-2)}
+.oil-btn--secondary:hover:not(:disabled){border-color:var(--oil-border-strong);color:var(--oil-ink)}
+.oil-btn--ghost{background:transparent;color:var(--oil-brand)}
+.oil-btn--ghost:hover:not(:disabled){background:var(--oil-surface-brand-tint)}
+.oil-btn--danger{background:var(--oil-rose);color:#fff}
+.oil-btn--danger:hover:not(:disabled){background:var(--oil-rose-deep)}
+.oil-btn--sm{min-height:32px;padding:0 var(--oil-sp-3);font-size:var(--oil-fs-sm)}
+.oil-tabs{display:flex;gap:var(--oil-sp-1);background:var(--oil-surface);border-bottom:1px solid var(--oil-border);overflow-x:auto;scrollbar-width:none}
+.oil-tabs::-webkit-scrollbar{display:none}
+.oil-tab{flex:none;white-space:nowrap;min-height:44px;padding:0 var(--oil-sp-3);background:none;border:none;border-bottom:2px solid transparent;color:var(--oil-ink-2);font-family:inherit;font-size:var(--oil-fs-sm);font-weight:600;cursor:pointer;transition:color var(--oil-dur-fast) var(--oil-ease),border-color var(--oil-dur-fast) var(--oil-ease)}
+.oil-tab:hover{color:var(--oil-ink)}
+.oil-tab[aria-selected="true"],.oil-tab.is-active{color:var(--oil-brand);border-bottom-color:var(--oil-brand)}
+.oil-modal-overlay{position:fixed;inset:0;z-index:50;background:rgba(15,23,42,.45);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:var(--oil-sp-4)}
+.oil-modal{width:100%;max-width:440px;background:var(--oil-surface);border-radius:var(--oil-radius-lg);box-shadow:var(--oil-shadow-3);padding:var(--oil-sp-5)}
+.oil-modal--wide{max-width:640px}
+.oil-modal h3{font-size:var(--oil-fs-lg);font-weight:700;color:var(--oil-ink);margin:0 0 var(--oil-sp-2)}
+.oil-modal p{font-size:var(--oil-fs-md);color:var(--oil-ink-2);line-height:var(--oil-lh-body);margin:0 0 var(--oil-sp-4)}
+.oil-modal-actions{display:flex;justify-content:flex-end;gap:var(--oil-sp-2)}
+.oil-toast-region{position:fixed;bottom:20px;right:20px;z-index:40;display:flex;flex-direction:column;gap:var(--oil-sp-2);pointer-events:none}
+.oil-toast{pointer-events:auto;max-width:340px;background:var(--oil-surface);border:1px solid var(--oil-border);border-left:3px solid var(--oil-info);border-radius:var(--oil-radius-md);box-shadow:var(--oil-shadow-3);padding:var(--oil-sp-3) var(--oil-sp-4);font-size:var(--oil-fs-sm);color:var(--oil-ink-2);animation:oil-toast-in var(--oil-dur-base) var(--oil-ease)}
+.oil-toast--ok{border-left-color:var(--oil-ok)}
+.oil-toast--err{border-left-color:var(--oil-err)}
+.oil-toast--warn{border-left-color:var(--oil-warn)}
+.oil-toast.is-leaving{opacity:0;transform:translateY(8px);transition:all var(--oil-dur-fast) var(--oil-ease)}
+@keyframes oil-toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.oil-input,.oil-select{width:100%;min-height:40px;padding:var(--oil-sp-2) var(--oil-sp-3);border:1px solid var(--oil-border);border-radius:var(--oil-radius-md);background:var(--oil-surface);font-family:inherit;font-size:var(--oil-fs-md);color:var(--oil-ink);transition:border-color var(--oil-dur-fast) var(--oil-ease),box-shadow var(--oil-dur-fast) var(--oil-ease)}
+.oil-input:focus,.oil-select:focus{outline:none;border-color:var(--oil-brand);box-shadow:var(--oil-shadow-focus)}
+.oil-input[aria-invalid="true"],.oil-input.oil-invalid{border-color:var(--oil-err)}
+.oil-progress{height:7px;border-radius:var(--oil-radius-full);background:var(--oil-border);overflow:hidden}
+.oil-progress>div{height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--oil-brand),var(--oil-brand-bright));transition:width 500ms var(--oil-ease)}
+.oil-chip{display:inline-flex;align-items:center;gap:var(--oil-sp-1);padding:2px var(--oil-sp-2);border-radius:var(--oil-radius-full);font-size:var(--oil-fs-2xs);font-weight:600;background:var(--oil-surface-tint);border:1px solid var(--oil-border);color:var(--oil-ink-2)}
+.oil-chip--ok{background:var(--oil-ok-bg);border-color:transparent;color:#065F46}
+.oil-chip--warn{background:var(--oil-warn-bg);border-color:transparent;color:var(--oil-amber-deep)}
+.oil-chip--err{background:var(--oil-err-bg);border-color:transparent;color:#BE123C}
+.oil-card{background:var(--oil-surface);border:1px solid var(--oil-border);border-radius:var(--oil-radius-lg);box-shadow:var(--oil-shadow-1);padding:var(--oil-sp-4)}
+.oil-card-hover{transition:transform var(--oil-dur-fast) var(--oil-ease),box-shadow var(--oil-dur-fast) var(--oil-ease)}
+.oil-card-hover:hover{transform:translateY(-2px);box-shadow:var(--oil-shadow-3)}
+.oil-card h3{font-size:var(--oil-fs-lg);font-weight:700;color:var(--oil-ink);margin:0 0 var(--oil-sp-2)}
+@media (max-width:640px){
+.oil-stat{min-height:76px;padding:var(--oil-sp-3)}
+.oil-stat .oil-stat-num{font-size:20px}
+.oil-card{padding:var(--oil-sp-3);border-radius:12px}
+.oil-btn{min-height:44px}
+.oil-input,.oil-select{font-size:16px}
+.oil-toast-region{left:12px;right:12px;bottom:12px}
+.oil-toast{max-width:none}
+.oil-modal-overlay{align-items:flex-end;padding:0}
+.oil-modal{max-width:none;border-radius:var(--oil-radius-lg) var(--oil-radius-lg) 0 0;max-height:85vh;overflow-y:auto;padding-bottom:var(--oil-sp-6)}
+.oil-modal-actions{flex-direction:column-reverse}
+.oil-modal-actions .oil-btn{width:100%}
+}
+@media (prefers-reduced-motion:reduce){
+.oil-stat,.oil-card-hover,.oil-tab,.oil-btn,.oil-progress>div,.oil-toast{animation:none!important;transition:none!important}
+}
+</style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen">
 
@@ -86,7 +178,6 @@
     <p class="text-[10px] text-slate-400 mt-5 text-center">Hakcipta Unit Kokurikulum IPG Kampus Darulaman</p>
   </div>
 </div>
-
 <!-- ================= APP ================= -->
 <div id="app" class="hidden">
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
@@ -103,13 +194,13 @@
     </div>
     <nav class="max-w-7xl mx-auto px-2 flex gap-1 overflow-x-auto">
       <button data-tab="penilai" class="tab-btn px-3 py-2.5 text-xs font-bold border-b-2 whitespace-nowrap">Pemarkahan</button>
+      <button data-tab="amali" class="tab-btn px-3 py-2.5 text-xs font-bold border-b-2 whitespace-nowrap">Ujian Amali HP3</button>
       <button data-tab="koordinator" class="tab-btn px-3 py-2.5 text-xs font-bold border-b-2 whitespace-nowrap">Semua Pelajar</button>
       <button data-tab="rekod" class="tab-btn px-3 py-2.5 text-xs font-bold border-b-2 whitespace-nowrap koord-only">Rekod Prestasi</button>
       <button data-tab="analisis" class="tab-btn px-3 py-2.5 text-xs font-bold border-b-2 whitespace-nowrap koord-only">Analisis Gred</button>
       <button data-tab="simulasi" class="tab-btn px-3 py-2.5 text-xs font-bold border-b-2 whitespace-nowrap koord-only">Simulasi</button>
       <button data-tab="moderasi" class="tab-btn px-3 py-2.5 text-xs font-bold border-b-2 whitespace-nowrap koord-only">Moderasi LAM-PT-02</button>
       <button data-tab="cetak" class="tab-btn px-3 py-2.5 text-xs font-bold border-b-2 whitespace-nowrap">Cetak LAM-PT-04-01</button>
-      <button data-tab="senarai" class="tab-btn px-3 py-2.5 text-xs font-bold border-b-2 whitespace-nowrap koord-only">Senarai Nama LAM-PT-04-04</button>
       <button data-tab="rubrik" class="tab-btn px-3 py-2.5 text-xs font-bold border-b-2 whitespace-nowrap koord-only">Tetapan Rubrik</button>
       <button data-tab="tetapan" class="tab-btn px-3 py-2.5 text-xs font-bold border-b-2 whitespace-nowrap koord-only">Pelajar &amp; Penilai</button>
     </nav>
@@ -143,13 +234,40 @@
       </div>
     </section>
 
-    <!-- ===== SEMUA PELAJAR ===== -->
+    <!-- ===== UJIAN AMALI HP3 (digabung daripada aplikasi 2 penilai) ===== -->
+    <section id="tab-amali" class="tab-panel hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-4">
+        <div class="card p-3 h-fit lg:sticky lg:top-32">
+          <h2 class="text-xs font-bold text-slate-500 uppercase mb-2">Ujian Amali — Pelajar</h2>
+          <input id="amaliCari" oninput="tapisSenaraiAmali()" placeholder="Cari nama / angka giliran" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs mb-2">
+          <select id="amaliTapisKelas" onchange="tapisSenaraiAmali()" class="w-full px-2 py-2 rounded-lg border border-slate-200 text-xs mb-2">
+            <option value="">Semua kelas</option>
+          </select>
+          <div id="senaraiAmali" class="space-y-1 max-h-[60vh] overflow-y-auto"></div>
+        </div>
+        <div id="panelAmali" class="space-y-4">
+          <div class="card p-6 text-center text-slate-400 text-sm">Pilih pelajar untuk menanda Ujian Amali (Lari Pecut /25 + Lontar Peluru /25).</div>
+        </div>
+      </div>
+    </section>
+    <!-- ===== SEMUA PELAJAR + DASBOR INTERAKTIF ===== -->
     <section id="tab-koordinator" class="tab-panel hidden">
+      <div id="dasborKoor" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4"></div>
+      <div class="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-4 mb-4">
+        <div class="card p-4 card-hover">
+          <h3 class="font-bold text-sm mb-2">📊 Taburan Gred — Pantau Langsung</h3>
+          <div class="h-48"><canvas id="grafKoor"></canvas></div>
+        </div>
+        <div class="card p-4 card-hover">
+          <h3 class="font-bold text-sm mb-2">🎯 Kemajuan Penilaian Komponen</h3>
+          <div id="kemajuanKoor" class="space-y-2"></div>
+        </div>
+      </div>
       <div class="card p-4">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
             <h2 class="font-bold text-sm">Ringkasan Semua Pelajar</h2>
-            <p class="text-[11px] text-slate-500">Markah komponen = purata cubaan terbaik setiap penilai.</p>
+            <p class="text-[11px] text-slate-500">Markah komponen = purata cubaan terbaik setiap penilai. Klik baris untuk menanda.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="tapisKelasKoor" onchange="binaJadualKoord()" class="px-2 py-2 rounded-lg border border-slate-200 text-xs">
@@ -178,7 +296,6 @@
       </div>
     </section>
 
-    <!-- ===== RUBRIK ===== -->
     <!-- ===== REKOD PRESTASI ===== -->
     <section id="tab-rekod" class="tab-panel hidden">
       <div class="card p-4">
@@ -221,17 +338,27 @@
     <section id="tab-simulasi" class="tab-panel hidden">
       <div class="card p-4">
         <h2 class="font-bold text-sm">Simulasi &amp; Sisihan Piawai</h2>
-        <p class="text-[11px] text-slate-500 mb-3">Dijana di backend: <code class="text-[10px] bg-slate-100 px-1 rounded">action=simulasiSisihanPiawai</code> — bukan pengiraan dalam pelayar.</p>
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <p class="text-[11px] text-slate-500 mb-3">SP gaya iTEMS = sisihan piawai populasi (÷N) atas markah 100%. Markah digerakkan menuju / menjauhi min, dihadkan oleh Had Maks Delta.</p>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mb-3">
           <label class="block"><span class="text-[10px] font-bold text-slate-500">Sumber data</span>
             <select id="simMod" class="mt-1 w-full px-2 py-2 rounded-lg border border-slate-200 text-xs">
               <option value="sebenar">Bootstrap markah sebenar</option>
               <option value="rawak">Jana markah rawak</option>
+              <option value="sasaran">Sasaran SP terlaras (iTEMS)</option>
             </select></label>
           <label class="block"><span class="text-[10px] font-bold text-slate-500">Bilangan pelajar (n)</span>
             <input id="simBil" type="number" min="2" max="1000" value="30" class="mt-1 w-full px-2 py-2 rounded-lg border border-slate-200 text-xs"></label>
           <label class="block"><span class="text-[10px] font-bold text-slate-500">Iterasi</span>
             <input id="simIterasi" type="number" min="10" max="2000" value="300" class="mt-1 w-full px-2 py-2 rounded-lg border border-slate-200 text-xs"></label>
+          <label class="block"><span class="text-[10px] font-bold text-slate-500">Sasaran SP</span>
+            <input id="simTargetSP" type="number" step="0.1" min="0" value="5.5" class="mt-1 w-full px-2 py-2 rounded-lg border border-slate-200 text-xs"></label>
+          <label class="block"><span class="text-[10px] font-bold text-slate-500">Had Maks Delta (m)</span>
+            <input id="simMaxDelta" type="number" step="0.5" min="0.5" value="3.0" class="mt-1 w-full px-2 py-2 rounded-lg border border-slate-200 text-xs"></label>
+          <label class="block"><span class="text-[10px] font-bold text-slate-500">Mod Penyesuaian Gred</span>
+            <select id="simGradeMode" class="mt-1 w-full px-2 py-2 rounded-lg border border-slate-200 text-xs">
+              <option value="strict">Fasa 1: Gred kekal</option>
+              <option value="flexible">Fasa 2: Benar gred berubah</option>
+            </select></label>
           <label class="block"><span class="text-[10px] font-bold text-slate-500">Markah minimum</span>
             <input id="simMin" type="number" step="1" value="0" class="mt-1 w-full px-2 py-2 rounded-lg border border-slate-200 text-xs"></label>
           <label class="block"><span class="text-[10px] font-bold text-slate-500">Markah maksimum</span>
@@ -245,15 +372,20 @@
             </select></label>
           <label class="block"><span class="text-[10px] font-bold text-slate-500">Seed</span>
             <input id="simSeed" type="number" value="2026" class="mt-1 w-full px-2 py-2 rounded-lg border border-slate-200 text-xs"></label>
+          <label class="block"><span class="text-[10px] font-bold text-slate-500">Kelas</span>
+            <select id="simKelas" class="mt-1 w-full px-2 py-2 rounded-lg border border-slate-200 text-xs"><option value="">Semua kelas</option></select></label>
         </div>
         <p class="text-[10px] text-slate-400 mt-2">Bilangan pelajar / min / maks / taburan hanya digunakan untuk mod “Jana markah rawak”. Seed sama = keputusan sama.</p>
-        <button onclick="jalankanSimulasi()" class="mt-3 w-full sm:w-auto bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold px-4 py-2.5 rounded-lg">Jalankan Simulasi</button>
+        <div class="flex flex-wrap gap-2 mt-3">
+          <button onclick="jalankanSimulasi()" class="bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold px-4 py-2.5 rounded-lg">Jalankan Simulasi</button>
+          <button id="btnSimSasaran" onclick="jalankanSimSasaran()" class="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold px-4 py-2.5 rounded-lg">🎯 Sasaran SP terlaras</button>
+          <button id="btnSimTerap" onclick="terapkanSimSasaran()" class="hidden bg-red-700 hover:bg-red-800 text-white text-xs font-bold px-4 py-2.5 rounded-lg">Terapkan hasil ke sheet</button>
+        </div>
       </div>
       <div id="panelSimulasi" class="mt-4 space-y-4">
         <div class="card p-6 text-center text-slate-400 text-sm">Belum ada simulasi dijalankan.</div>
       </div>
     </section>
-
     <!-- ===== MODERASI LAM-PT-02 ===== -->
     <section id="tab-moderasi" class="tab-panel hidden">
       <div class="card p-4">
@@ -274,65 +406,25 @@
               <option value="5">5 setiap kategori</option>
             </select>
             <button onclick="janaModerasi()" class="text-xs font-bold bg-slate-900 text-white px-3 py-2 rounded-lg">Jana sampel</button>
-            <button onclick="cetakModerasiLAMPT02()" class="text-xs font-bold bg-teal-700 text-white px-3 py-2 rounded-lg">Cetak LAM-PT-02</button>
           </div>
         </div>
         <label class="block mt-3"><span class="text-[10px] font-bold text-slate-500">Ulasan moderator (masuk ke borang)</span>
           <textarea id="modUlasan" rows="3" placeholder="Contoh: Markah sampel disemak; taburan wajaran konsisten antara penilai." class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"></textarea></label>
       </div>
+      <div class="borang-actions no-print flex flex-wrap gap-2 mt-3">
+        <button onclick="cetakModerasiLAMPT02()" class="text-xs font-bold bg-teal-700 text-white px-3 py-2 rounded-lg">🖨 Cetak LAM-PT-02</button>
+        <button onclick="borangModerasiPDF()" id="btnModPDF" class="text-xs font-bold bg-indigo-700 text-white px-3 py-2 rounded-lg">📄 PDF (jsPDF)</button>
+        <button onclick="borangModerasiWord()" class="text-xs font-bold bg-indigo-800 text-white px-3 py-2 rounded-lg">📝 Word</button>
+        <button onclick="borangModerasiXlsx()" class="text-xs font-bold bg-emerald-700 text-white px-3 py-2 rounded-lg">📊 Excel</button>
+        <span class="text-[10px] text-slate-500 self-center">Jana sampel dahulu. (a) markah pemeriksa; isi (b)/(d); (c),(e),(g) dikira automatik.</span>
+      </div>
       <div id="panelModerasi" class="mt-4 space-y-4">
         <div class="card p-6 text-center text-slate-400 text-sm">Tekan “Jana sampel” untuk memilih 3 rendah / 3 sederhana / 3 tinggi.</div>
       </div>
-    </section>
-
-    <section id="tab-senarai" class="tab-panel hidden">
-      <div class="card p-4">
-        <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
-          <div>
-            <h2 class="font-bold text-sm">Senarai Nama LAM-PT-04-04</h2>
-            <p class="text-[11px] text-slate-500">Hanya pelajar bergred A+ (cemerlang amat) dan F (gagal). Susunan: kelas, kemudian nama.</p>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <select id="snKelas" onchange="binaSenaraiNama()" class="px-2 py-2 rounded-lg border border-slate-200 text-xs"></select>
-            <select id="snKumpulan" onchange="binaSenaraiNama()" class="px-2 py-2 rounded-lg border border-slate-200 text-xs"></select>
-            <button onclick="cetakSenaraiNama()" class="text-xs font-bold bg-teal-700 text-white px-3 py-2 rounded-lg">Cetak LAM-PT-04-04</button>
-          </div>
-        </div>
-        <p id="ringkasSenarai" class="text-[11px] text-slate-500 mb-2"></p>
-        <div class="overflow-auto max-h-[65vh] rounded-lg border border-slate-200">
-          <table class="w-full text-xs border-collapse min-w-[600px]">
-            <thead class="bg-slate-900 text-white sticky top-0 z-10"><tr>
-              <th class="px-2 py-2.5 text-left">Bil.</th>
-              <th class="px-2 py-2.5 text-left">Nama Pelajar</th>
-              <th class="px-2 py-2.5 text-left">Angka Giliran</th>
-              <th class="px-2 py-2.5 text-left">No. KP</th>
-              <th class="px-2 py-2.5 text-left">Kelas</th>
-              <th class="px-2 py-2.5 text-left">Kumpulan</th>
-              <th class="px-2 py-2.5 text-left">Gred</th>
-            </tr></thead>
-            <tbody id="badanSenarai" class="divide-y divide-slate-100 bg-white"></tbody>
-          </table>
-        </div>
-      </div>
+      <div id="borangCetak" class="borang-wrap hidden"></div>
     </section>
 
     <section id="tab-rubrik" class="tab-panel hidden">
-      <div class="card p-4 mb-4">
-        <h2 class="font-bold text-sm">Jana Rubrik Automatik (AI)</h2>
-        <p class="text-[11px] text-slate-500 mb-3">Muat naik rubrik dalam PDF atau beri pautan URL awam. Google AI akan mengisi band setiap komponen secara automatik. Penjanaan dibuat <b>sekali sahaja</b>; token hanya digunakan pada kali pertama.</p>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <label class="block"><span class="text-[10px] font-bold text-slate-500">Fail PDF rubrik</span>
-            <input type="file" id="failRubrikPdf" accept="application/pdf" class="mt-1 w-full text-xs"></label>
-          <label class="block"><span class="text-[10px] font-bold text-slate-500">Atau pautan URL</span>
-            <input type="url" id="urlRubrik" placeholder="https://..." class="mt-1 w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"></label>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 mt-3">
-          <button id="btnJanaRubrik" onclick="janaRubrikAI(false)" class="bg-teal-700 text-white text-xs font-bold px-4 py-2.5 rounded-lg">Jana rubrik (AI)</button>
-          <button id="btnJanaSemula" onclick="janaRubrikAI(true)" class="hidden bg-white border border-red-300 text-red-700 text-xs font-bold px-4 py-2.5 rounded-lg">Jana semula (guna token)</button>
-        </div>
-        <p id="statusRubrikAI" class="text-[11px] mt-2"></p>
-        <p id="mesejRubrikAI" class="text-[11px] mt-1 text-slate-500"></p>
-      </div>
       <div class="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-4">
         <div class="card p-3 h-fit">
           <h2 class="text-xs font-bold text-slate-500 uppercase mb-2">Komponen</h2>
@@ -358,12 +450,11 @@
             <input id="plNama" placeholder="Nama penuh" class="px-3 py-2 rounded-lg border border-slate-200 text-xs col-span-2">
             <input id="plKP" placeholder="No. KP" class="px-3 py-2 rounded-lg border border-slate-200 text-xs">
             <input id="plKelas" placeholder="Kelas" class="px-3 py-2 rounded-lg border border-slate-200 text-xs">
-            <input id="plKumpulan" placeholder="Kumpulan" class="px-3 py-2 rounded-lg border border-slate-200 text-xs">
             <select id="plJantina" class="px-3 py-2 rounded-lg border border-slate-200 text-xs">
               <option value="">Jantina</option><option value="L">Lelaki</option><option value="P">Perempuan</option>
             </select>
             <input id="plP1" placeholder="Emel penilai 1" class="px-3 py-2 rounded-lg border border-slate-200 text-xs">
-            <input id="plP2" placeholder="Emel penilai 2 (pilihan)" class="px-3 py-2 rounded-lg border border-slate-200 text-xs">
+            <input id="plP2" placeholder="Emel penilai 2 (pilihan)" class="px-3 py-2 rounded-lg border border-slate-200 text-xs col-span-2">
           </div>
           <button onclick="simpanPelajar()" class="mt-2 w-full bg-teal-700 text-white text-xs font-bold py-2.5 rounded-lg">Simpan Pelajar</button>
           <details class="mt-3" id="blokImport">
@@ -432,7 +523,6 @@
                 <th class="px-2 py-2.5 text-left">Jantina</th>
                 <th class="px-2 py-2.5 text-left">Penilai 1</th>
                 <th class="px-2 py-2.5 text-left">Penilai 2</th>
-                <th class="px-2 py-2.5 text-center">Tindakan</th>
               </tr>
             </thead>
             <tbody id="badanData" class="divide-y divide-slate-100 bg-white"></tbody>
@@ -444,22 +534,27 @@
   </main>
 </div>
 
-<div id="toast" class="fixed bottom-5 right-5 z-40 space-y-2"></div>
+<div id="toast" class="fixed bottom-5 right-5 z-40 space-y-2" role="status" aria-live="polite"></div>
 <div id="cetakContainer"></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 /* GANTIKAN dengan URL /exec selepas deploy Apps Script.
    Selagi nilai ini masih placeholder, sistem berjalan dalam MOD DEMO:
    semua data disimpan dalam pelayar (localStorage) supaya boleh diuji tanpa backend. */
 const urlAPI = 'https://script.google.com/macros/s/AKfycbz9MyHFzQANOABO0l6QPc-112Qh5Yp0ZJfkvtx6ekJanxMfCihZOH0YkLGu9z8Hlk4p/exec';
 const MOD_DEMO = urlAPI.indexOf('GANTI_URL_EXEC_ANDA') !== -1 || /[?&]demo=1/.test(location.search);
-const VERSI_FRONTEND = 'v2.4.0-pantas';   // 2026-12-17
+const VERSI_FRONTEND = 'v3.0.0-gabungan';
 
 let sesi = null;
-let data = { pelajar: [], komponen: [], band: [], markah: [], hantar: [], keputusan: [], konfigurasi: {}, penilai: [] };
+let data = { pelajar: [], komponen: [], band: [], markah: [], hantar: [], keputusan: [], konfigurasi: {}, penilai: [], amali: [] };
 let pelajarAktif = null;
 let komponenRubrikAktif = null;
 let tabAktif = 'penilai';
+let amaliAktif = null;
 
 /* ================= API ================= */
 function panggil(payload, kredensial) {
@@ -476,7 +571,7 @@ function panggil(payload, kredensial) {
 }
 
 /* ================= MOD DEMO (tanpa backend) ================= */
-const DEMO_KEY = 'mpu3411_demo_v1';
+const DEMO_KEY = 'mpu3411_demo_v3';
 
 function demoMuat() {
   try {
@@ -494,43 +589,45 @@ function demoSimpan(db) {
 
 function demoSeed() {
   const band10 = [
-    { nama: 'Amat Cemerlang', minMarkah: 9, maxMarkah: 10, deskriptor: 'Memenuhi semua kriteria dengan sangat baik, menunjukkan kejituan, keaslian, kejelasan, kepastian dan kreativiti.' },
-    { nama: 'Cemerlang', minMarkah: 7.5, maxMarkah: 8.9, deskriptor: 'Memenuhi sebahagian besar kriteria dengan baik, masih ada sedikit kelemahan pada beberapa aspek.' },
-    { nama: 'Kepujian', minMarkah: 6, maxMarkah: 7.4, deskriptor: 'Memenuhi beberapa kriteria tetapi terdapat kekurangan ketara pada reka bentuk, ukuran atau kejelasan.' },
-    { nama: 'Lulus', minMarkah: 5, maxMarkah: 5.9, deskriptor: 'Tidak memenuhi kebanyakan kriteria; terdapat kesilapan ketara.' },
-    { nama: 'Lemah', minMarkah: 0, maxMarkah: 4.9, deskriptor: 'Tidak diserahkan atau tidak memenuhi sebarang kriteria.' }
+    { nama: 'Amat Cemerlang', minMarkah: 9, maxMarkah: 10, deskriptor: 'Memenuhi semua kriteria dengan sangat baik.' },
+    { nama: 'Cemerlang', minMarkah: 7.5, maxMarkah: 8.9, deskriptor: 'Memenuhi sebahagian besar kriteria dengan baik.' },
+    { nama: 'Kepujian', minMarkah: 6, maxMarkah: 7.4, deskriptor: 'Terdapat kekurangan ketara pada beberapa aspek.' },
+    { nama: 'Lulus', minMarkah: 5, maxMarkah: 5.9, deskriptor: 'Tidak memenuhi kebanyakan kriteria.' },
+    { nama: 'Lemah', minMarkah: 0, maxMarkah: 4.9, deskriptor: 'Tidak diserahkan atau gagal.' }
   ];
   const band5 = [
-    { nama: 'Amat Cemerlang', minMarkah: 4.5, maxMarkah: 5, deskriptor: 'Teknik betul tanpa bantuan; kepantasan, imbangan dan daya dikekalkan.' },
+    { nama: 'Amat Cemerlang', minMarkah: 4.5, maxMarkah: 5, deskriptor: 'Teknik betul tanpa bantuan.' },
     { nama: 'Cemerlang', minMarkah: 3.8, maxMarkah: 4.4, deskriptor: 'Teknik betul dengan bantuan minima.' },
-    { nama: 'Kepujian', minMarkah: 3.0, maxMarkah: 3.7, deskriptor: 'Teknik agak betul; ada kelemahan kecil.' },
-    { nama: 'Sederhana', minMarkah: 2.5, maxMarkah: 2.9, deskriptor: 'Teknik kurang betul dan banyak perlu diperbaiki.' },
-    { nama: 'Lemah', minMarkah: 0, maxMarkah: 2.4, deskriptor: 'Banyak kelemahan ketara dalam teknik.' }
+    { nama: 'Kepujian', minMarkah: 3.0, maxMarkah: 3.7, deskriptor: 'Teknik agak betul.' },
+    { nama: 'Sederhana', minMarkah: 2.5, maxMarkah: 2.9, deskriptor: 'Teknik kurang betul.' },
+    { nama: 'Lemah', minMarkah: 0, maxMarkah: 2.4, deskriptor: 'Banyak kelemahan.' }
   ];
   const bandLontarPersediaan = [
-    { nama: 'Amat Cemerlang', minMarkah: 22.5, maxMarkah: 25, deskriptor: 'Pegangan betul, peluru menyentuh sisi leher, membelakangi kawasan lontaran, lungsuran serentak pantas dan licin.' },
-    { nama: 'Cemerlang', minMarkah: 18.8, maxMarkah: 22.4, deskriptor: 'Pegangan betul, peluru menyentuh sisi leher, lungsuran serentak tetapi kurang pantas dan licin.' },
-    { nama: 'Kepujian', minMarkah: 15, maxMarkah: 18.7, deskriptor: 'Pegangan betul tetapi peluru tidak menyentuh sisi leher; teknik persediaan perlu dibaiki.' },
-    { nama: 'Lulus', minMarkah: 12.5, maxMarkah: 14.9, deskriptor: 'Pegangan tidak di pangkal jari, teknik sedia salah, tiada lungsuran betul.' },
-    { nama: 'Lemah', minMarkah: 0, maxMarkah: 12.4, deskriptor: 'Pegangan salah, tiada lungsuran, banyak kelemahan.' }
+    { nama: 'Amat Cemerlang', minMarkah: 22.5, maxMarkah: 25, deskriptor: 'Pegangan betul, peluru menyentuh sisi leher, lungsuran serentak pantas.' },
+    { nama: 'Cemerlang', minMarkah: 18.8, maxMarkah: 22.4, deskriptor: 'Pegangan betul, lungsuran serentak kurang pantas.' },
+    { nama: 'Kepujian', minMarkah: 15, maxMarkah: 18.7, deskriptor: 'Pegangan betul tetapi peluru tidak menyentuh sisi leher.' },
+    { nama: 'Lulus', minMarkah: 12.5, maxMarkah: 14.9, deskriptor: 'Teknik sedia salah, tiada lungsuran betul.' },
+    { nama: 'Lemah', minMarkah: 0, maxMarkah: 12.4, deskriptor: 'Banyak kelemahan.' }
   ];
   const bandLontarLontaran = [
-    { nama: 'Amat Cemerlang', minMarkah: 23, maxMarkah: 25, deskriptor: 'Pinggul dipusingkan serentak, tolak lutut melentik, pindah berat badan, ikut lajak, teknik tepat.' },
-    { nama: 'Cemerlang', minMarkah: 19, maxMarkah: 22.9, deskriptor: 'Pinggul dipusingkan, tolak lutut, pindah berat badan, ikut lajak, teknik betul.' },
-    { nama: 'Kepujian', minMarkah: 15, maxMarkah: 18.9, deskriptor: 'Pinggul kurang dipusingkan, kurang tolak lutut, kurang ikut lajak.' },
-    { nama: 'Lulus', minMarkah: 13, maxMarkah: 14.9, deskriptor: 'Kurang pemindahan berat badan, teknik betul tetapi perlu dibaiki.' },
-    { nama: 'Lemah', minMarkah: 0, maxMarkah: 12.9, deskriptor: 'Tiada kilasan, tiada tolak lutut, tiada pindah berat badan, tiada ikut lajak.' }
+    { nama: 'Amat Cemerlang', minMarkah: 23, maxMarkah: 25, deskriptor: 'Kilasan, tolak lutut, pindah berat, ikut lajak — teknik tepat.' },
+    { nama: 'Cemerlang', minMarkah: 19, maxMarkah: 22.9, deskriptor: 'Teknik betul.' },
+    { nama: 'Kepujian', minMarkah: 15, maxMarkah: 18.9, deskriptor: 'Kurang kilasan dan ikut lajak.' },
+    { nama: 'Lulus', minMarkah: 13, maxMarkah: 14.9, deskriptor: 'Kurang pemindahan berat badan.' },
+    { nama: 'Lemah', minMarkah: 0, maxMarkah: 12.9, deskriptor: 'Tiada kilasan atau tolak lutut.' }
   ];
 
   const komponen = [
-    { kod: 'ujian', nama: 'Ujian Bertulis (Tugasan 1)', tugasan: 'Tugasan 1', hpp: 'HP2', wajaran: 30, skalaMaks: 30, bilCubaan: 1, bilPenilai: 1, susunan: 1, aktif: true },
-    { kod: 'permulaan', nama: 'Fasa Permulaan — Lari Pecut', tugasan: 'Tugasan 2: Balapan', hpp: 'HP3', wajaran: 10, skalaMaks: 10, bilCubaan: 2, bilPenilai: 2, susunan: 2, aktif: true },
-    { kod: 'larian', nama: 'Fasa Larian — Lari Pecut', tugasan: 'Tugasan 2: Balapan', hpp: 'HP3', wajaran: 10, skalaMaks: 10, bilCubaan: 2, bilPenilai: 2, susunan: 3, aktif: true },
-    { kod: 'penamat', nama: 'Fasa Penamat — Lari Pecut', tugasan: 'Tugasan 2: Balapan', hpp: 'HP3', wajaran: 5, skalaMaks: 5, bilCubaan: 2, bilPenilai: 2, susunan: 4, aktif: true },
-    { kod: 'trek', nama: 'Penyediaan Trek', tugasan: 'Tugasan 2: Balapan', hpp: 'HP7', wajaran: 10, skalaMaks: 10, bilCubaan: 2, bilPenilai: 2, susunan: 5, aktif: true },
-    { kod: 'lontar_persediaan', nama: 'Lontar Peluru — Persediaan (Gaya Gelongsor)', tugasan: 'Tugasan 2: Padang', hpp: 'HP3', wajaran: 12.5, skalaMaks: 25, bilCubaan: 2, bilPenilai: 2, susunan: 6, aktif: true },
-    { kod: 'lontar_lontaran', nama: 'Lontar Peluru — Teknik Lontaran', tugasan: 'Tugasan 2: Padang', hpp: 'HP3', wajaran: 12.5, skalaMaks: 25, bilCubaan: 2, bilPenilai: 2, susunan: 7, aktif: true },
-    { kod: 'sektor', nama: 'Penyediaan Sektor', tugasan: 'Tugasan 2: Padang', hpp: 'HP7', wajaran: 10, skalaMaks: 10, bilCubaan: 2, bilPenilai: 2, susunan: 8, aktif: true }
+    { kod: 'ujian', nama: 'Ujian Bertulis (Tugasan 1)', tugasan: 'Tugasan 1', hpp: 'HP2', wajaran: 15, skalaMaks: 30, bilCubaan: 1, bilPenilai: 1, susunan: 1, aktif: true },
+    { kod: 'permulaan', nama: 'Fasa Permulaan — Lari Pecut', tugasan: 'Tugasan 2: Balapan', hpp: 'HP3', wajaran: 5, skalaMaks: 10, bilCubaan: 2, bilPenilai: 2, susunan: 2, aktif: true },
+    { kod: 'larian', nama: 'Fasa Larian — Lari Pecut', tugasan: 'Tugasan 2: Balapan', hpp: 'HP3', wajaran: 5, skalaMaks: 10, bilCubaan: 2, bilPenilai: 2, susunan: 3, aktif: true },
+    { kod: 'penamat', nama: 'Fasa Penamat — Lari Pecut', tugasan: 'Tugasan 2: Balapan', hpp: 'HP3', wajaran: 2.5, skalaMaks: 5, bilCubaan: 2, bilPenilai: 2, susunan: 4, aktif: true },
+    { kod: 'trek', nama: 'Penyediaan Trek', tugasan: 'Tugasan 2: Balapan', hpp: 'HP7', wajaran: 5, skalaMaks: 10, bilCubaan: 2, bilPenilai: 2, susunan: 5, aktif: true },
+    { kod: 'lontar_persediaan', nama: 'Lontar Peluru — Persediaan', tugasan: 'Tugasan 2: Padang', hpp: 'HP3', wajaran: 6.25, skalaMaks: 25, bilCubaan: 2, bilPenilai: 2, susunan: 6, aktif: true },
+    { kod: 'lontar_lontaran', nama: 'Lontar Peluru — Teknik Lontaran', tugasan: 'Tugasan 2: Padang', hpp: 'HP3', wajaran: 6.25, skalaMaks: 25, bilCubaan: 2, bilPenilai: 2, susunan: 7, aktif: true },
+    { kod: 'sektor', nama: 'Penyediaan Sektor', tugasan: 'Tugasan 2: Padang', hpp: 'HP7', wajaran: 5, skalaMaks: 10, bilCubaan: 2, bilPenilai: 2, susunan: 8, aktif: true },
+    { kod: 'amali_pecut', nama: 'Ujian Amali — Lari Pecut', tugasan: 'Ujian Amali HP3', hpp: 'HP3', wajaran: 25, skalaMaks: 25, bilCubaan: 1, bilPenilai: 2, susunan: 9, aktif: true },
+    { kod: 'amali_lontar', nama: 'Ujian Amali — Lontar Peluru', tugasan: 'Ujian Amali HP3', hpp: 'HP3', wajaran: 25, skalaMaks: 25, bilCubaan: 1, bilPenilai: 2, susunan: 10, aktif: true }
   ];
 
   const band = [];
@@ -565,9 +662,8 @@ function demoSeed() {
     ketuaJabatan: 'Ketua Jabatan Kokurikulum'
   };
 
-  return { komponen, band, pelajar, penilai, konfigurasi, markah: [], hantar: [] };
+  return { komponen, band, pelajar, penilai, konfigurasi, markah: [], hantar: [], amali: [] };
 }
-
 function demoAPI(p) {
   const db = demoMuat();
   const aksi = String(p.action || 'getData');
@@ -583,23 +679,24 @@ function demoAPI(p) {
   if (!pengguna) return { status: 'error', message: 'Sila log masuk semula.' };
 
   const koord = String(pengguna.peranan).toLowerCase() === 'koordinator';
+  db.amali = db.amali || [];
 
   if (aksi === 'getData') {
-    const markah = db.markah.slice();
-    const hantar = (db.hantar || []).slice();
     const semuaPelajar = db.pelajar.filter(r => r.aktif !== false);
     const pelajarUntuk = koord ? semuaPelajar : semuaPelajar.filter(r =>
       String(r.penilai1 || '').toLowerCase() === emel || String(r.penilai2 || '').toLowerCase() === emel);
+    const kompAktif = db.komponen.filter(k => k.aktif !== false).slice().sort((a, b) => a.susunan - b.susunan);
     return {
       status: 'success', versi: VERSI_FRONTEND + ' (demo)',
       pengguna: { email: pengguna.email, nama: pengguna.nama, peranan: pengguna.peranan, koordinator: koord },
       pelajar: pelajarUntuk,
-      komponen: db.komponen.filter(k => k.aktif !== false).slice().sort((a, b) => a.susunan - b.susunan),
+      komponen: kompAktif,
       band: db.band.slice().sort((a, b) => a.susunan - b.susunan),
-      markah: markah,
-      hantar: hantar,
+      markah: db.markah.slice(),
+      hantar: (db.hantar || []).slice(),
+      amali: db.amali.slice(),
       konfigurasi: db.konfigurasi,
-      keputusan: kiraDemo(markah, db.komponen.filter(k => k.aktif !== false), pelajarUntuk, null),
+      keputusan: kiraDemo(db.markah, db.amali, kompAktif, pelajarUntuk, null),
       senaraiPenilai: db.penilai,
       penilai: db.penilai
     };
@@ -616,13 +713,7 @@ function demoAPI(p) {
     db.hantar = (db.hantar || []).filter(h => !(h.angkaGiliran === angka && String(h.penilai).toLowerCase() === emel));
     db.hantar.push({ id: angka + '|' + emel, angkaGiliran: angka, penilai: emel, tarikh: new Date().toISOString(), bilanganKomponen: bilangan });
     demoSimpan(db);
-    const belum = komp.length - bilangan;
-    return {
-      status: 'success',
-      message: 'Markah dihantar (' + bilangan + ' daripada ' + komp.length + ' komponen).' +
-        (belum > 0 ? ' ' + belum + ' komponen belum diisi — boleh diisi dan dihantar semula bila-bila masa.' : ''),
-      bilanganKomponen: bilangan, jumlahKomponen: komp.length
-    };
+    return { status: 'success', message: 'Markah dihantar (' + bilangan + ' daripada ' + komp.length + ' komponen).', bilanganKomponen: bilangan, jumlahKomponen: komp.length };
   }
 
   if (aksi === 'padamHantar') {
@@ -647,10 +738,24 @@ function demoAPI(p) {
     if (mentah !== '') {
       db.markah.push({ id: id, angkaGiliran: angka, komponenKod: kod, penilai: emel, cubaan: cubaan, markah: mentah, nilaiMentah: '', tarikh: new Date().toISOString() });
     }
-    // Markah berubah → perlu hantar semula
     db.hantar = (db.hantar || []).filter(h => !(h.angkaGiliran === angka && String(h.penilai).toLowerCase() === emel));
     demoSimpan(db);
     return { status: 'success', message: 'Markah disimpan.', id: id };
+  }
+
+  if (aksi === 'simpanAmali') {
+    const angka = String(p.angkaGiliran || '').trim();
+    const pecut = p.pecut === '' || p.pecut === undefined || p.pecut === null ? '' : Number(p.pecut);
+    const lontar = p.lontar === '' || p.lontar === undefined || p.lontar === null ? '' : Number(p.lontar);
+    if (pecut !== '' && (isNaN(pecut) || pecut < 0 || pecut > 25)) return { status: 'error', message: 'Markah Lari Pecut mesti 0–25.' };
+    if (lontar !== '' && (isNaN(lontar) || lontar < 0 || lontar > 25)) return { status: 'error', message: 'Markah Lontar Peluru mesti 0–25.' };
+    const id = angka + '|' + emel;
+    db.amali = db.amali.filter(a => a.id !== id);
+    if (pecut !== '' || lontar !== '') {
+      db.amali.push({ id: id, angkaGiliran: angka, penilai: emel, pecut: pecut, lontar: lontar, tarikh: new Date().toISOString() });
+    }
+    demoSimpan(db);
+    return { status: 'success', message: 'Markah amali disimpan.', id: id };
   }
 
   if (aksi === 'simpanPelajar') {
@@ -705,6 +810,7 @@ function demoAPI(p) {
     const angka = String(p.angkaGiliran || '').trim();
     db.pelajar = db.pelajar.filter(r => r.angkaGiliran !== angka);
     db.markah = db.markah.filter(m => m.angkaGiliran !== angka);
+    db.amali = db.amali.filter(m => m.angkaGiliran !== angka);
     db.hantar = (db.hantar || []).filter(h => h.angkaGiliran !== angka);
     demoSimpan(db);
     return { status: 'success', message: 'Pelajar dipadam.' };
@@ -716,6 +822,7 @@ function demoAPI(p) {
     const sebelum = db.pelajar.length;
     db.pelajar = db.pelajar.filter(r => !senarai.includes(r.angkaGiliran));
     db.markah = db.markah.filter(m => !senarai.includes(m.angkaGiliran));
+    db.amali = db.amali.filter(m => !senarai.includes(m.angkaGiliran));
     db.hantar = (db.hantar || []).filter(h => !senarai.includes(h.angkaGiliran));
     demoSimpan(db);
     return { status: 'success', message: (sebelum - db.pelajar.length) + ' pelajar dipadam bersama markahnya.' };
@@ -727,9 +834,7 @@ function demoAPI(p) {
       return { status: 'error', message: 'Taip HAPUS SEMUA untuk mengesahkan tindakan ini.' };
     }
     const n = db.pelajar.length;
-    db.pelajar = [];
-    db.markah = [];
-    db.hantar = [];
+    db.pelajar = []; db.markah = []; db.hantar = []; db.amali = [];
     demoSimpan(db);
     return { status: 'success', message: n + ' pelajar dipadam. Semua markah turut dipadam.' };
   }
@@ -774,384 +879,109 @@ function demoAPI(p) {
     return { status: 'success', message: 'Penilai disimpan.', email: emelBaru };
   }
 
-  if (aksi === 'resetDemo') {
-    localStorage.removeItem(DEMO_KEY);
-    return { status: 'success', message: 'Data demo direset.' };
-  }
-
-  if (aksi === 'getMarkahPelajar') {
-    const angka = String(p.angkaGiliran || '').trim();
-    const pl = db.pelajar.find(r => r.angkaGiliran === angka);
-    if (!pl) return { status: 'error', message: 'Pelajar tidak dijumpai.' };
-    const markah = db.markah.filter(m => m.angkaGiliran === angka);
-    return {
-      status: 'success', angkaGiliran: angka, markah: markah,
-      hantar: (db.hantar || []).filter(x => x.angkaGiliran === angka),
-      keputusan: kiraDemo(markah, db.komponen.filter(k => k.aktif !== false), [pl], null)
-    };
-  }
-
   if (aksi === 'selarasBand') {
     if (!koord) return { status: 'error', message: 'Hanya koordinator.' };
     const dibetulkan = {};
-    db.komponen.forEach(k => {
+    db.komponen.filter(k => k.aktif !== false).forEach(k => {
       const senarai = db.band.filter(b => b.komponenKod === k.kod);
       if (!senarai.length) return;
       const maks = Math.max.apply(null, senarai.map(b => Number(b.maxMarkah) || 0));
-      const skala = Number(k.skalaMaks) || 10;
-      if (maks <= skala + 0.001) return;
-      const nisbah = skala / maks;
+      if (maks <= (Number(k.skalaMaks) || 10) + 0.001) return;
+      const nisbah = (Number(k.skalaMaks) || 10) / maks;
       senarai.forEach(b => {
-        b.minMarkah = Math.round(b.minMarkah * nisbah * 10) / 10;
-        b.maxMarkah = Math.max(b.minMarkah, Math.floor(b.maxMarkah * nisbah * 10 + 1e-9) / 10);
+        b.minMarkah = Math.round(Number(b.minMarkah) * nisbah * 10) / 10;
+        b.maxMarkah = Math.floor(Number(b.maxMarkah) * nisbah * 10 + 1e-9) / 10;
       });
-      dibetulkan[k.kod] = { dari: maks, kepada: skala };
+      dibetulkan[k.kod] = true;
     });
     demoSimpan(db);
     return { status: 'success', laporan: JSON.stringify({ dibetulkan: dibetulkan }) };
   }
 
-  if (aksi === 'analisisGred' || aksi === 'simulasiSisihanPiawai' || aksi === 'moderasiPT02') {
-    try { return demoAnalitik(aksi, p, pengguna); }
-    catch (e) { return { status: 'error', message: e.message }; }
+  if (aksi === 'analisisGred') {
+    if (!koord) return { status: 'error', message: 'Hanya koordinator.' };
+    const kompAktif = db.komponen.filter(k => k.aktif !== false);
+    const keputusan = kiraDemo(db.markah, db.amali, kompAktif, db.pelajar.filter(r => r.aktif !== false), null);
+    const dinilai = keputusan.filter(r => Object.keys(r.komponen).some(kod => r.komponen[kod].markah !== null));
+    const jumlah = dinilai.map(r => r.jumlah);
+    const purata = jumlah.length ? jumlah.reduce((a, b) => a + b, 0) / jumlah.length : null;
+    const varians = jumlah.length > 1 ? jumlah.reduce((a, b) => a + Math.pow(b - purata, 2), 0) / (jumlah.length - 1) : 0;
+    const kiraan = {};
+    dinilai.forEach(r => { kiraan[r.gred] = (kiraan[r.gred] || 0) + 1; });
+    const taburanGred = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'F'].map(g => ({
+      gred: g, bilangan: kiraan[g] || 0,
+      peratus: dinilai.length ? Math.round((kiraan[g] || 0) / dinilai.length * 10000) / 100 : 0
+    }));
+    const ikutKelas = {};
+    dinilai.forEach(r => {
+      const pl = db.pelajar.find(x => x.angkaGiliran === r.angkaGiliran) || {};
+      const kelas = pl.kelas || '(tiada kelas)';
+      (ikutKelas[kelas] = ikutKelas[kelas] || []).push(r.jumlah);
+    });
+    const perKelas = Object.keys(ikutKelas).sort().map(kelas => {
+      const v = ikutKelas[kelas];
+      const p2 = v.reduce((a, b) => a + b, 0) / v.length;
+      const sp2 = v.length > 1 ? Math.sqrt(v.reduce((a, b) => a + Math.pow(b - p2, 2), 0) / (v.length - 1)) : 0;
+      return { kelas: kelas, bilangan: v.length, statistik: { purata: Math.round(p2 * 100) / 100, sisihanPiawai: Math.round(sp2 * 100) / 100, min: Math.min.apply(null, v), max: Math.max.apply(null, v) } };
+    });
+    const lulus = dinilai.filter(r => r.jumlah >= 40).length;
+    return { status: 'success', bilPelajar: db.pelajar.length, bilDinilai: dinilai.length,
+      statistik: { purata: purata === null ? null : Math.round(purata * 100) / 100, sisihanPiawai: Math.round(Math.sqrt(varians) * 100) / 100,
+        median: medianOf(jumlah), min: jumlah.length ? Math.min.apply(null, jumlah) : null, max: jumlah.length ? Math.max.apply(null, jumlah) : null,
+        julat: jumlah.length ? Math.round((Math.max.apply(null, jumlah) - Math.min.apply(null, jumlah)) * 100) / 100 : null },
+      taburanGred: taburanGred, perKelas: perKelas,
+      bilanganLulus: lulus, peratusLulus: dinilai.length ? Math.round(lulus / dinilai.length * 10000) / 100 : 0,
+      tertinggi: dinilai.length ? dinilai.slice().sort((a, b) => b.jumlah - a.jumlah)[0] : null,
+      terendah: dinilai.length ? dinilai.slice().sort((a, b) => a.jumlah - b.jumlah)[0] : null };
+  }
+
+  if (aksi === 'moderasiPT02') {
+    if (!koord) return { status: 'error', message: 'Hanya koordinator.' };
+    const bil = Math.max(1, Math.min(10, Number(p.bilangan) || 3));
+    const kaedah = String(p.kaedah || 'tertile').toLowerCase() === 'gred' ? 'gred' : 'tertile';
+    const kompAktif = db.komponen.filter(k => k.aktif !== false);
+    const keputusan = kiraDemo(db.markah, db.amali, kompAktif, db.pelajar.filter(r => r.aktif !== false), null);
+    const kandidat = keputusan.filter(r => Object.keys(r.komponen).some(kod => r.komponen[kod].markah !== null));
+    if (kandidat.length < 2) return { status: 'error', message: 'Belum ada cukup markah.' };
+    const nilai = kandidat.map(r => r.jumlah).sort((a, b) => a - b);
+    const hadBawah = nilai[Math.floor(nilai.length / 3)], hadAtas = nilai[Math.floor(2 * nilai.length / 3)];
+    kandidat.forEach(r => {
+      r.kategori = kaedah === 'gred' ? (r.jumlah >= 70 ? 'tinggi' : (r.jumlah >= 50 ? 'sederhana' : 'rendah'))
+        : (r.jumlah >= hadAtas ? 'tinggi' : (r.jumlah >= hadBawah ? 'sederhana' : 'rendah'));
+      const pl = db.pelajar.find(x => x.angkaGiliran === r.angkaGiliran) || {};
+      r.kelas = pl.kelas || '';
+    });
+    const pilih = arr => arr.sort((a, b) => b.jumlah - a.jumlah).slice(0, bil);
+    return { status: 'success', kaedah: kaedah, bilangan: bil, had: { bawah: hadBawah, atas: hadAtas },
+      kumpulan: { tinggi: pilih(kandidat.filter(r => r.kategori === 'tinggi')), sederhana: pilih(kandidat.filter(r => r.kategori === 'sederhana')), rendah: pilih(kandidat.filter(r => r.kategori === 'rendah')) },
+      calon: kandidat, komponen: kompAktif.slice().sort((a, b) => a.susunan - b.susunan),
+      konfigurasi: db.konfigurasi, bilDinilai: kandidat.length };
+  }
+
+  if (aksi === 'resetDemo') {
+    localStorage.removeItem(DEMO_KEY);
+    return { status: 'success', message: 'Data demo direset.' };
   }
 
   return { status: 'error', message: 'Tindakan tidak dikenali (demo).' };
 }
 
-/* Salinan logik analisis / simulasi / moderasi backend untuk mod demo. */
-function demoAnalitik(aksi, p, u) {
-  const VERSI_BACKEND = VERSI_FRONTEND + ' (demo)';
-  const SENARAI_GRED = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'F'];
-  const sama = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
-  const isKoordinator = x => String(x.peranan).toLowerCase() === 'koordinator';
-  const gredUntuk = gredDemo;
-  const dapatData = () => demoAPI({ action: 'getData', email: u.email, password: u.password });
-
-  function bulat2(x) {
-    return Math.round(Number(x) * 100) / 100;
-  }
-
-  function adaMarkahKeputusan(row) {
-    const komp = row.komponen || {};
-    return Object.keys(komp).some(kod => komp[kod] && komp[kod].markah !== null);
-  }
-
-  function statistik(nilai) {
-    const v = (nilai || [])
-      .filter(x => x !== null && x !== undefined && x !== '' && !isNaN(Number(x)))
-      .map(Number);
-    const n = v.length;
-    if (!n) return { n: 0, min: null, max: null, purata: null, median: null, varians: null, sisihanPiawai: null, julat: null };
-
-    const tersusun = v.slice().sort((a, b) => a - b);
-    const jumlah = v.reduce((a, b) => a + b, 0);
-    const purata = jumlah / n;
-    const varians = n > 1 ? v.reduce((a, b) => a + Math.pow(b - purata, 2), 0) / (n - 1) : 0;
-    const median = n % 2 ? tersusun[(n - 1) / 2] : (tersusun[n / 2 - 1] + tersusun[n / 2]) / 2;
-
-    return {
-      n: n,
-      min: bulat2(tersusun[0]),
-      max: bulat2(tersusun[n - 1]),
-      purata: bulat2(purata),
-      median: bulat2(median),
-      varians: bulat2(varians),
-      sisihanPiawai: bulat2(Math.sqrt(varians)),
-      julat: bulat2(tersusun[n - 1] - tersusun[0])
-    };
-  }
-
-  function persentil(tersusun, p) {
-    if (!tersusun || !tersusun.length) return null;
-    const idx = (tersusun.length - 1) * Math.min(1, Math.max(0, p));
-    const bawah = Math.floor(idx), atas = Math.ceil(idx);
-    if (bawah === atas) return bulat2(tersusun[bawah]);
-    return bulat2(tersusun[bawah] + (tersusun[atas] - tersusun[bawah]) * (idx - bawah));
-  }
-
-  function janaRawak(seed) {
-    let s = Math.floor(Number(seed) || 0) % 2147483647;
-    if (s <= 0) s += 2147483646;
-    return function () {
-      s = (s * 16807) % 2147483647;
-      return (s - 1) / 2147483646;
-    };
-  }
-
-  function janaNormal(rawak) {
-    let u = 0, v = 0;
-    while (u === 0) u = rawak();
-    while (v === 0) v = rawak();
-    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
-  }
-
-  function senaraiPrestasi(pengguna) {
-    const d = dapatData(pengguna);
-    const senarai = (d.keputusan || []).map(r => {
-      const pl = (d.pelajar || []).find(x => sama(x.angkaGiliran, r.angkaGiliran)) || {};
-      return {
-        angkaGiliran: r.angkaGiliran,
-        nama: r.nama,
-        noKP: r.noKP,
-        kelas: String(pl.kelas || '').trim(),
-        kumpulan: String(pl.kumpulan || '').trim(),
-        jantina: String(pl.jantina || '').trim(),
-        jumlah: bulat2(Number(r.jumlah) || 0),
-        gred: r.gred || '',
-        mata: r.mata === '' ? '' : Number(r.mata),
-        adaMarkah: adaMarkahKeputusan(r),
-        komponen: Object.keys(r.komponen || {}).reduce((o, kod) => {
-          o[kod] = r.komponen[kod] ? r.komponen[kod].markah : null;
-          return o;
-        }, {})
-      };
-    }).filter(r => r.angkaGiliran);
-    return { data: d, senarai: senarai };
-  }
-
-  function analisisGred(pengguna, p) {
-    if (!isKoordinator(pengguna)) throw new Error('Hanya koordinator boleh melihat analisis gred.');
-
-    const { data, senarai } = senaraiPrestasi(pengguna);
-    const dinilai = senarai.filter(r => r.adaMarkah);
-    const stat = statistik(dinilai.map(r => r.jumlah));
-
-    const kiraan = {};
-    SENARAI_GRED.forEach(g => { kiraan[g] = 0; });
-    dinilai.forEach(r => { if (r.gred) kiraan[r.gred] = (kiraan[r.gred] || 0) + 1; });
-    const MATA_GRED = { 'A+': 4.00, 'A': 4.00, 'A-': 3.67, 'B+': 3.33, 'B': 3.00, 'B-': 2.67, 'C+': 2.33, 'C': 2.00, 'C-': 1.67, 'D+': 1.33, 'D': 1.00, 'F': 0.67 };
-    const taburan = SENARAI_GRED.map(g => ({
-      gred: g,
-      bilangan: kiraan[g],
-      peratus: dinilai.length ? bulat2(kiraan[g] / dinilai.length * 100) : 0,
-      mata: MATA_GRED[g]
-    }));
-
-    const ikutKelas = {};
-    dinilai.forEach(r => {
-      const kelas = r.kelas || '(tiada kelas)';
-      (ikutKelas[kelas] = ikutKelas[kelas] || []).push(r);
-    });
-    const perKelas = Object.keys(ikutKelas).sort().map(kelas => {
-      const senaraiKelas = ikutKelas[kelas].slice().sort((a, b) => b.jumlah - a.jumlah);
-      const gred = {};
-      SENARAI_GRED.forEach(g => { gred[g] = senaraiKelas.filter(r => r.gred === g).length; });
-      return {
-        kelas: kelas,
-        bilangan: senaraiKelas.length,
-        statistik: statistik(senaraiKelas.map(r => r.jumlah)),
-        gred: gred,
-        senarai: senaraiKelas.map(r => ({ angkaGiliran: r.angkaGiliran, nama: r.nama, jumlah: r.jumlah, gred: r.gred }))
-      };
-    });
-
-    const lulus = dinilai.filter(r => (Number(r.jumlah) || 0) >= 40).length;
-
-    return {
-      status: 'success',
-      versi: VERSI_BACKEND,
-      bilPelajar: (data.pelajar || []).length,
-      bilDinilai: dinilai.length,
-      statistik: stat,
-      taburanGred: taburan,
-      perKelas: perKelas,
-      bilanganLulus: lulus,
-      peratusLulus: dinilai.length ? bulat2(lulus / dinilai.length * 100) : 0,
-      tertinggi: dinilai.length ? dinilai.slice().sort((a, b) => b.jumlah - a.jumlah)[0] : null,
-      terendah: dinilai.length ? dinilai.slice().sort((a, b) => a.jumlah - b.jumlah)[0] : null
-    };
-  }
-
-  function simulasiSisihanPiawai(pengguna, p) {
-    if (!isKoordinator(pengguna)) throw new Error('Hanya koordinator boleh menjalankan simulasi.');
-
-    const mod = String(p.mod || 'sebenar').toLowerCase() === 'rawak' ? 'rawak' : 'sebenar';
-    const iterasi = Math.min(2000, Math.max(10, Math.floor(Number(p.iterasi) || 300)));
-    const seed = Math.floor(Number(p.seed) || 2026);
-    const rawak = janaRawak(seed);
-
-    let sumber = [];
-    if (mod === 'sebenar') {
-      sumber = senaraiPrestasi(pengguna).senarai.filter(r => r.adaMarkah).map(r => r.jumlah);
-      if (sumber.length < 2) {
-        throw new Error('Perlu sekurang-kurangnya 2 pelajar yang sudah dinilai. Guna mod "rawak" untuk simulasi tanpa data.');
-      }
-    }
-
-    const bilangan = Math.max(2, Math.min(1000, Math.floor(Number(p.bilangan) || sumber.length || 30)));
-    let minMarkah = Number(p.minMarkah);
-    let maxMarkah = Number(p.maxMarkah);
-    if (isNaN(minMarkah)) minMarkah = 0;
-    if (isNaN(maxMarkah)) maxMarkah = 100;
-    if (maxMarkah <= minMarkah) maxMarkah = minMarkah + 100;
-
-    const senaraiTaburan = ['normal', 'seragam', 'serongKanan', 'serongKiri'];
-    const taburan = senaraiTaburan.indexOf(String(p.taburan || '')) !== -1 ? String(p.taburan) : 'normal';
-
-    function janaSatuSet() {
-      const out = [];
-      if (mod === 'sebenar') {
-        for (let i = 0; i < bilangan; i++) out.push(sumber[Math.floor(rawak() * sumber.length)]);
-        return out;
-      }
-      const tengah = (minMarkah + maxMarkah) / 2;
-      const sp = (maxMarkah - minMarkah) / 6; // ~99.7% dalam julat
-      for (let i = 0; i < bilangan; i++) {
-        let v;
-        if (taburan === 'seragam') v = minMarkah + rawak() * (maxMarkah - minMarkah);
-        else if (taburan === 'serongKanan') v = minMarkah + Math.pow(rawak(), 2) * (maxMarkah - minMarkah);
-        else if (taburan === 'serongKiri') v = maxMarkah - Math.pow(rawak(), 2) * (maxMarkah - minMarkah);
-        else v = tengah + janaNormal(rawak) * sp;
-        out.push(bulat2(Math.min(maxMarkah, Math.max(minMarkah, v))));
-      }
-      return out;
-    }
-
-    const senaraiPurata = [];
-    const senaraiSD = [];
-    let taburanGredSatuSet = null;
-    let sampelMarkah = null;
-
-    for (let i = 0; i < iterasi; i++) {
-      const set = janaSatuSet();
-      const s = statistik(set);
-      senaraiPurata.push(s.purata);
-      senaraiSD.push(s.sisihanPiawai);
-
-      if (i === 0) {
-        sampelMarkah = set.slice(0, 40);
-        const kira = {};
-        SENARAI_GRED.forEach(g => { kira[g] = 0; });
-        set.forEach(v => { const g = gredUntuk(v).gred; if (g) kira[g] = (kira[g] || 0) + 1; });
-        taburanGredSatuSet = SENARAI_GRED.map(g => ({
-          gred: g,
-          bilangan: kira[g],
-          peratus: set.length ? bulat2(kira[g] / set.length * 100) : 0
-        }));
-      }
-    }
-
-    const sdTersusun = senaraiSD.slice().sort((a, b) => a - b);
-    const purataTersusun = senaraiPurata.slice().sort((a, b) => a - b);
-
-    const minSD = sdTersusun[0];
-    const maxSD = sdTersusun[sdTersusun.length - 1];
-    const bilanganBin = 8;
-    const lebar = (maxSD - minSD) / bilanganBin || 1;
-    const kiraBin = new Array(bilanganBin).fill(0);
-    sdTersusun.forEach(v => {
-      let idx = Math.floor((v - minSD) / lebar);
-      if (!isFinite(idx) || idx < 0) idx = 0;
-      if (idx > bilanganBin - 1) idx = bilanganBin - 1;
-      kiraBin[idx]++;
-    });
-    const taburanSD = [];
-    for (let b = 0; b < bilanganBin; b++) {
-      const bawah = minSD + b * lebar;
-      const atas = bawah + lebar;
-      taburanSD.push({ bin: bulat2(bawah) + ' – ' + bulat2(atas), bilangan: kiraBin[b] });
-    }
-
-    return {
-      status: 'success',
-      versi: VERSI_BACKEND,
-      mod: mod,
-      taburan: mod === 'rawak' ? taburan : 'bootstrap data sebenar',
-      iterasi: iterasi,
-      bilangan: bilangan,
-      seed: seed,
-      minMarkah: mod === 'rawak' ? minMarkah : null,
-      maxMarkah: mod === 'rawak' ? maxMarkah : null,
-      statistikSebenar: mod === 'sebenar' ? statistik(sumber) : null,
-      ringkasan: {
-        purataDaripadaPurata: bulat2(purataTersusun.reduce((a, b) => a + b, 0) / purataTersusun.length),
-        purataMin: bulat2(purataTersusun[0]),
-        purataMaks: bulat2(purataTersusun[purataTersusun.length - 1]),
-        purataSD: bulat2(senaraiSD.reduce((a, b) => a + b, 0) / senaraiSD.length),
-        minSD: bulat2(minSD),
-        maxSD: bulat2(maxSD),
-        sdP5: persentil(sdTersusun, 0.05),
-        sdP50: persentil(sdTersusun, 0.50),
-        sdP95: persentil(sdTersusun, 0.95),
-        purataP5: persentil(purataTersusun, 0.05),
-        purataP50: persentil(purataTersusun, 0.50),
-        purataP95: persentil(purataTersusun, 0.95)
-      },
-      taburanSD: taburanSD,
-      taburanGredSatuSet: taburanGredSatuSet,
-      sampelMarkah: sampelMarkah
-    };
-  }
-
-  function moderasiPT02(pengguna, p) {
-    if (!isKoordinator(pengguna)) throw new Error('Hanya koordinator boleh menjana sampel moderasi.');
-
-    const bil = Math.max(1, Math.min(10, Math.floor(Number(p.bilangan) || 3)));
-    const kaedah = String(p.kaedah || 'tertile').toLowerCase() === 'gred' ? 'gred' : 'tertile';
-
-    const { data, senarai } = senaraiPrestasi(pengguna);
-    const kandidat = senarai.filter(r => r.adaMarkah);
-    if (kandidat.length < 2) throw new Error('Belum ada cukup markah untuk menjana sampel moderasi.');
-
-    const nilai = kandidat.map(r => r.jumlah).sort((a, b) => a - b);
-    const hadBawah = persentil(nilai, 1 / 3);
-    const hadAtas = persentil(nilai, 2 / 3);
-    kandidat.forEach(r => {
-      if (kaedah === 'gred') {
-        r.kategori = r.jumlah >= 70 ? 'tinggi' : (r.jumlah >= 50 ? 'sederhana' : 'rendah');
-      } else {
-        r.kategori = r.jumlah >= hadAtas ? 'tinggi' : (r.jumlah >= hadBawah ? 'sederhana' : 'rendah');
-      }
-    });
-
-    // Pilih sampel bertaburan dalam setiap kumpulan (bukan hanya 3 teratas).
-    function pilih(senaraiKat) {
-      const s = senaraiKat.slice().sort((a, b) => b.jumlah - a.jumlah);
-      if (s.length <= bil) return s.slice();
-      const keluar = [];
-      for (let i = 0; i < bil; i++) {
-        const idx = bil === 1 ? Math.floor((s.length - 1) / 2) : Math.round((s.length - 1) * i / (bil - 1));
-        if (keluar.indexOf(s[idx]) === -1) keluar.push(s[idx]);
-      }
-      return keluar;
-    }
-
-    const kumpulan = {
-      tinggi: pilih(kandidat.filter(r => r.kategori === 'tinggi')),
-      sederhana: pilih(kandidat.filter(r => r.kategori === 'sederhana')),
-      rendah: pilih(kandidat.filter(r => r.kategori === 'rendah'))
-    };
-
-    const konfigurasi = data.konfigurasi || {};
-
-    return {
-      status: 'success',
-      versi: VERSI_BACKEND,
-      kaedah: kaedah,
-      bilangan: bil,
-      had: { bawah: hadBawah, atas: hadAtas },
-      kumpulan: kumpulan,
-      calon: kandidat,
-      komponen: (data.komponen || []).filter(k => k.aktif !== false).sort((a, b) => a.susunan - b.susunan),
-      konfigurasi: konfigurasi,
-      bilDinilai: kandidat.length
-    };
-  }
-
-
-  if (aksi === 'analisisGred') return analisisGred(u, p);
-  if (aksi === 'simulasiSisihanPiawai') return simulasiSisihanPiawai(u, p);
-  return moderasiPT02(u, p);
+function medianOf(v) {
+  if (!v || !v.length) return null;
+  const s = v.slice().sort((a, b) => a - b);
+  const n = s.length;
+  return Math.round((n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) * 100) / 100;
 }
-
-/* Salinan logik kiraKeputusan backend untuk mod demo. */
-function kiraDemo(markahSemua, kartKomponen, kartPelajar, emelPenilai) {
+/* Salinan logik kiraKeputusan backend untuk mod demo. Amali (amali_pecut/amali_lontar)
+   dibaca daripada senarai amali dan dilayan sebagai komponen maya. */
+function kiraDemo(markahSemua, amaliSemua, kartKomponen, kartPelajar, emelPenilai) {
   const komponenAktif = kartKomponen.map(k => ({
     kod: String(k.kod || '').trim(), nama: String(k.nama || ''), hpp: String(k.hpp || '').trim(),
     wajaran: Number(k.wajaran) || 0, skalaMaks: Number(k.skalaMaks) || 10,
     bilCubaan: Number(k.bilCubaan) || 1, bilPenilai: Number(k.bilPenilai) || 1
   })).filter(k => k.kod && k.wajaran > 0);
+
+  const amaliSemuaArr = (amaliSemua || []).filter(a => a.penilai && (!emelPenilai || String(a.penilai).toLowerCase() === emelPenilai));
 
   return kartPelajar.map(pl => {
     const angka = String(pl.angkaGiliran || '').trim();
@@ -1161,17 +991,28 @@ function kiraDemo(markahSemua, kartKomponen, kartPelajar, emelPenilai) {
     };
 
     komponenAktif.forEach(k => {
-      const rekod = markahSemua.filter(r =>
-        String(r.angkaGiliran).trim() === angka && String(r.komponenKod).trim() === k.kod &&
-        r.markah !== null && r.markah !== '' && !isNaN(Number(r.markah)) &&
-        (!emelPenilai || String(r.penilai).toLowerCase() === emelPenilai)
-      );
-      const ikutPenilai = {};
-      rekod.forEach(r => {
-        const p2 = String(r.penilai || '').trim().toLowerCase();
-        const m = Number(r.markah);
-        if (!ikutPenilai[p2] || m > ikutPenilai[p2]) ikutPenilai[p2] = m;
-      });
+      let ikutPenilai = {};
+      if (k.kod === 'amali_pecut' || k.kod === 'amali_lontar') {
+        // komponen maya daripada helaian Amali HP3
+        amaliSemuaArr.forEach(a => {
+          if (String(a.angkaGiliran || '').trim() !== angka) return;
+          const p2 = String(a.penilai || '').trim().toLowerCase();
+          const m = Number(k.kod === 'amali_pecut' ? a.pecut : a.lontar);
+          if (m === null || isNaN(m)) return;
+          if (!ikutPenilai[p2] || m > ikutPenilai[p2]) ikutPenilai[p2] = m;
+        });
+      } else {
+        const rekod = markahSemua.filter(r =>
+          String(r.angkaGiliran).trim() === angka && String(r.komponenKod).trim() === k.kod &&
+          r.markah !== null && r.markah !== '' && !isNaN(Number(r.markah)) &&
+          (!emelPenilai || String(r.penilai).toLowerCase() === emelPenilai)
+        );
+        rekod.forEach(r => {
+          const p2 = String(r.penilai || '').trim().toLowerCase();
+          const m = Number(r.markah);
+          if (!ikutPenilai[p2] || m > ikutPenilai[p2]) ikutPenilai[p2] = m;
+        });
+      }
       const senarai = Object.keys(ikutPenilai).map(p2 => ikutPenilai[p2]);
       const bil = senarai.length;
       const markahKomponen = bil ? senarai.reduce((a, b) => a + b, 0) / bil : null;
@@ -1221,7 +1062,6 @@ function toast(msg, jenis) {
   document.getElementById('toast').appendChild(el);
   setTimeout(() => el.remove(), 4200);
 }
-
 /* ================= LOGIN ================= */
 function logMasuk() {
   const emel = document.getElementById('loginEmail').value.trim();
@@ -1251,7 +1091,7 @@ function logMasuk() {
 }
 
 function logKeluar() {
-  sesi = null; pelajarAktif = null;
+  sesi = null; pelajarAktif = null; amaliAktif = null;
   document.getElementById('app').classList.add('hidden');
   document.getElementById('loginOverlay').classList.remove('hidden');
   document.getElementById('loginPass').value = '';
@@ -1260,18 +1100,13 @@ function logKeluar() {
 function semakKoord() { return !!sesi && String(sesi.peranan).toLowerCase() === 'koordinator'; }
 
 /* ================= DATA ================= */
-/**
- * Muat data.
- *  - Pertama kali (atau selepas tindakan yang mengubah struktur): bina semua paparan.
- *  - Segar semula senyap: bina SEMULA hanya panel yang aktif. Membina 474 kad pelajar
- *    + jadual + panel markah setiap 10 saat itulah yang membuatkan sistem tersekat.
- */
 function muatData(opsyen) {
   if (!sesi) return;
   const senyap = !!(opsyen && opsyen.senyap);
   panggil({ action: 'getData' }).then(res => {
     if (res.status !== 'success') { if (!senyap) toast(res.message || 'Gagal memuat data.', 'error'); return; }
     data = res;
+    if (!data.amali) data.amali = [];
     const k = data.konfigurasi || {};
     if (k.kodKursus) document.getElementById('kodKursus').textContent = k.kodKursus;
     if (k.namaKursus) document.getElementById('namaKursus').textContent = namaPendek(k.namaKursus);
@@ -1285,6 +1120,8 @@ function muatData(opsyen) {
       binaJadualData();
       binaJadualKoord();
       if (pelajarAktif) binaPanelMarkah(pelajarAktif);
+      if (amaliAktif) binaPanelAmali(amaliAktif);
+      isiTapisKelasAmali();
       if (tabAktif === 'rekod') binaRekodPrestasi();
       return;
     }
@@ -1292,6 +1129,7 @@ function muatData(opsyen) {
     // segar semula senyap — hanya yang kelihatan
     if (tabAktif === 'koordinator') binaJadualKoord();
     if (tabAktif === 'penilai') { binaSenaraiPelajar(); if (pelajarAktif) binaPanelMarkah(pelajarAktif); }
+    if (tabAktif === 'amali') { binaSenaraiAmali(); if (amaliAktif) binaPanelAmali(amaliAktif); }
     if (tabAktif === 'rekod') binaRekodPrestasi();
   }).catch(e => { if (!senyap) toast('Ralat: ' + e.message, 'error'); });
 }
@@ -1313,23 +1151,7 @@ function namaPendek(s) {
 function komponenAktif() {
   return (data.komponen || []).filter(k => k.aktif !== false);
 }
-
 /* ================= PEMARKAHAN ================= */
-/** Ambil markah terkini seorang pelajar (termasuk penilai lain) tanpa memuat semua data. */
-function segarMarkahPelajar(angka) {
-  panggil({ action: 'getMarkahPelajar', angkaGiliran: angka }).then(res => {
-    if (!res || res.status !== 'success') return;
-    data.markah = (data.markah || []).filter(m => m.angkaGiliran !== angka).concat(res.markah || []);
-    data.hantar = (data.hantar || []).filter(x => x.angkaGiliran !== angka).concat(res.hantar || []);
-    const baru = (res.keputusan || [])[0];
-    if (baru) data.keputusan = (data.keputusan || []).map(k => k.angkaGiliran === angka ? baru : k);
-    // Jangan lukis semula jika pengguna sudah beralih pelajar atau sedang menaip markah.
-    const fokus = document.activeElement;
-    if (pelajarAktif !== angka || (fokus && fokus.tagName === 'INPUT' && document.getElementById('panelMarkah').contains(fokus))) return;
-    binaPanelMarkah(angka);
-  }).catch(() => { /* kekalkan data sedia ada */ });
-}
-
 function binaSenaraiPelajar() {
   const box = document.getElementById('senaraiPelajar');
   if (!box) return;
@@ -1357,7 +1179,7 @@ function binaSenaraiPelajar() {
     btn.dataset.kelas = String(p.kelas || '').trim();
     btn.dataset.kumpulan = String(p.kumpulan || '').trim();
     btn.dataset.angka = p.angkaGiliran;
-    btn.onclick = () => { pelajarAktif = p.angkaGiliran; binaSenaraiPelajar(); binaPanelMarkah(p.angkaGiliran); segarMarkahPelajar(p.angkaGiliran); };
+    btn.onclick = () => { pelajarAktif = p.angkaGiliran; binaSenaraiPelajar(); binaPanelMarkah(p.angkaGiliran); };
     btn.innerHTML = '<div class="flex items-center justify-between gap-2">' +
       '<div class="min-w-0"><p class="font-bold truncate">' + esc(p.nama || '(tiada nama)') + '</p>' +
       '<p class="text-[10px] text-slate-400 font-mono">' + esc(p.angkaGiliran) + '</p></div>' +
@@ -1369,7 +1191,7 @@ function binaSenaraiPelajar() {
 }
 
 function statusPelajar(angka) {
-  const komp = komponenAktif();
+  const komp = komponenAktif().filter(k => k.kod !== 'amali_pecut' && k.kod !== 'amali_lontar');
   const saya = sesi.email.toLowerCase();
   let terisi = 0;
   komp.forEach(k => {
@@ -1494,7 +1316,6 @@ function purataSemuaPenilai(angka, kod) {
   if (!nilai.length) return { purata: null, bilangan: 0 };
   return { purata: nilai.reduce((a, b) => a + b, 0) / nilai.length, bilangan: nilai.length };
 }
-
 /** Blok satu cubaan: tick band rubrik, kemudian satu markah muncul (boleh dilaraskan dalam julat band). */
 function blokCubaan(angka, k, c) {
   const bands = (data.band || []).filter(b => b.komponenKod === k.kod)
@@ -1546,11 +1367,6 @@ function blokCubaan(angka, k, c) {
       'class="w-20 px-2 py-1 rounded border border-slate-300 text-xs font-bold text-center"></div>';
   }
 
-  if (v !== '') {
-    h += '<button type="button" onclick="simpanNilai(\'' + angka + '\',\'' + k.kod + '\',' + c + ',\'\',null)" ' +
-      'class="mt-1.5 text-[10px] font-bold text-red-600 underline">Kosongkan markah</button>';
-  }
-
   const rakan = markahRakan(angka, k.kod, c);
   const kunciRakan = Object.keys(rakan);
   if (kunciRakan.length) {
@@ -1562,19 +1378,25 @@ function blokCubaan(angka, k, c) {
   return h;
 }
 
-/** Tick band: ambil titik tengah band sebagai markah permulaan. */
+/** Tick band: ambil titik tengah band sebagai markah permulaan.
+ *  P0#3: jika sudah ada markah terperinci, minta pengesahan dahulu (elak ganti senyap). */
 function tandaBand(angka, kod, cubaan, min, max) {
   const k = (data.komponen || []).find(x => x.kod === kod) || {};
   const skala = Number(k.skalaMaks) || 10;
+  const sedia = markahSaya(angka, kod, cubaan);
+  if (sedia !== '' && sedia !== null && Number(sedia) !== Number((Number(min) + Number(max)) / 2)) {
+    if (!confirm('Markah sedia ada (' + sedia + ') akan DIGANTI dengan titik tengah band. Teruskan?')) return;
+  }
   let mid = Math.round(((Number(min) + Number(max)) / 2) * 10) / 10;
-  // jangan hantar nilai di luar skala komponen (punca 'Markah mesti antara 0 hingga 30')
   if (mid > skala) mid = Math.round(skala * 10) / 10;
   if (mid < 0) mid = 0;
   simpanNilai(angka, kod, cubaan, String(mid), null);
 }
 
-/** Hantar markah bila-bila masa — tidak perlu semua komponen lengkap. */
-function hantarMarkahSaya(angka) {
+/** Hantar markah bila-bila masa — tidak perlu semua komponen lengkap.
+ *  Simpanan tertunda (450ms debounce) di-FLUSH dahulu supaya markah terakhir tidak tertinggal. */
+async function hantarMarkahSaya(angka) {
+  await flushSimpanTertunda(angka);
   panggil({ action: 'hantarMarkah', angkaGiliran: angka }).then(res => {
     if (!res || res.status !== 'success') { toast((res && res.message) || 'Gagal hantar.', 'warn'); return; }
     toast(res.message, 'ok');
@@ -1604,7 +1426,6 @@ function binaPanelMarkah(angka) {
     '<p class="text-2xl font-bold text-teal-700">' + (adaMarkah ? kep.jumlah.toFixed(2) : '—') + '</p>' +
     '<p class="text-[11px] text-slate-500">Gred ' + (adaMarkah && kep.gred ? kep.gred : '—') + (adaMarkah && kep.mata ? ' · ' + kep.mata.toFixed(2) : '') + '</p></div></div>';
 
-  // Penghantaran: tidak perlu lengkap semua komponen — ujian tidak serentak.
   const rekodHantar = (data.hantar || []).find(h =>
     h.angkaGiliran === angka && String(h.penilai).toLowerCase() === sesi.email.toLowerCase());
   const jumlahKomponen = komponenAktif().length;
@@ -1626,6 +1447,7 @@ function binaPanelMarkah(angka) {
   html += '</div>';
 
   komponenAktif().forEach(k => {
+    if (k.kod === 'amali_pecut' || k.kod === 'amali_lontar') return; // amali ditanda dalam tab Amali
     const nilai = [];
     for (let c = 1; c <= (k.bilCubaan || 1); c++) nilai.push(markahSaya(angka, k.kod, c));
     const terbaik = Math.max.apply(null, nilai.filter(v => v !== '' && v !== null).map(Number).concat([-1]));
@@ -1661,8 +1483,9 @@ function binaPanelMarkah(angka) {
 }
 
 let simpanTimers = {};
+let simpanPromise = {};
+
 function simpanNilai(angka, kod, cubaan, nilai, el) {
-  // Sahkan di klien dahulu — elak permintaan yang pasti ditolak backend.
   const komp = (data.komponen || []).find(x => x.kod === kod) || {};
   const skala = Number(komp.skalaMaks) || 10;
   if (nilai !== '' && nilai !== null && !isNaN(Number(nilai))) {
@@ -1675,25 +1498,48 @@ function simpanNilai(angka, kod, cubaan, nilai, el) {
   }
   const kunci = angka + '|' + kod + '|' + cubaan;
   clearTimeout(simpanTimers[kunci]);
-  simpanTimers[kunci] = setTimeout(() => {
-    if (el && el.classList) el.classList.add('opacity-50');
-    panggil({ action: 'simpanMarkah', angkaGiliran: angka, komponenKod: kod, cubaan: cubaan, markah: nilai, nilaiMentah: '' })
-      .then(res => {
-        if (el && el.classList) el.classList.remove('opacity-50');
-        if (!res || res.status !== 'success') { toast((res && res.message) || 'Gagal simpan.', 'error'); return; }
-        const saya = sesi.email.toLowerCase();
-        data.markah = (data.markah || []).filter(m => !(m.angkaGiliran === angka && m.komponenKod === kod && String(m.penilai).toLowerCase() === saya && Number(m.cubaan) === cubaan));
-        if (nilai !== '') data.markah.push({ id: res.id, angkaGiliran: angka, komponenKod: kod, penilai: saya, cubaan: cubaan, markah: Number(nilai), nilaiMentah: '' });
-        // Markah berubah → penghantaran terdahulu tidak lagi sah
-        data.hantar = (data.hantar || []).filter(h => !(h.angkaGiliran === angka && String(h.penilai).toLowerCase() === saya));
-        refreshSemuaPaparan(angka);
-      }).catch(e => { if (el && el.classList) el.classList.remove('opacity-50'); toast('Ralat simpan: ' + e.message, 'error'); });
-  }, 450);
+  simpanPromise[kunci] = new Promise(resolve => {
+    simpanTimers[kunci] = setTimeout(() => {
+      if (el && el.classList) el.classList.add('opacity-50');
+      panggil({ action: 'simpanMarkah', angkaGiliran: angka, komponenKod: kod, cubaan: cubaan, markah: nilai, nilaiMentah: '' })
+        .then(res => {
+          if (el && el.classList) el.classList.remove('opacity-50');
+          if (!res || res.status !== 'success') {
+            toast((res && res.message) || 'Gagal simpan.', 'error');
+            if (el && el.classList) { el.classList.add('ring-2', 'ring-red-400'); setTimeout(() => el && el.classList.remove('ring-2', 'ring-red-400'), 2500); }
+            resolve(false);
+            return;
+          }
+          const saya = sesi.email.toLowerCase();
+          const adaHantarDahulu = (data.hantar || []).some(h => h.angkaGiliran === angka && String(h.penilai).toLowerCase() === saya);
+          data.markah = (data.markah || []).filter(m => !(m.angkaGiliran === angka && m.komponenKod === kod && String(m.penilai).toLowerCase() === saya && Number(m.cubaan) === cubaan));
+          if (nilai !== '') data.markah.push({ id: res.id, angkaGiliran: angka, komponenKod: kod, penilai: saya, cubaan: cubaan, markah: Number(nilai), nilaiMentah: '' });
+          // P0#2: markah berubah selepas dihantar → beritahu guru (jangan nyah-hantar senyap)
+          if (adaHantarDahulu) {
+            data.hantar = (data.hantar || []).filter(h => !(h.angkaGiliran === angka && String(h.penilai).toLowerCase() === saya));
+            toast('Markah berubah — rekod "Dihantar" dibatalkan. Sila hantar semula.', 'warn');
+          }
+          // P0#5: maklum balas per medan — kilau hijau "tersimpan"
+          if (el && el.classList) { el.classList.add('ring-2', 'ring-emerald-400'); setTimeout(() => el && el.classList.remove('ring-2', 'ring-emerald-400'), 1500); }
+          refreshSemuaPaparan(angka);
+          resolve(true);
+        }).catch(e => {
+          if (el && el.classList) el.classList.remove('opacity-50');
+          toast('Ralat simpan: ' + e.message, 'error');
+          if (el && el.classList) { el.classList.add('ring-2', 'ring-red-400'); setTimeout(() => el && el.classList.remove('ring-2', 'ring-red-400'), 2500); }
+          resolve(false);
+        });
+    }, 450);
+  });
+}
+
+/** P0#1: tunggu semua simpanan tertunda seorang pelajar selesai (elak race hantar vs simpan). */
+async function flushSimpanTertunda(angka) {
+  const kunci = Object.keys(simpanPromise).filter(k => k.indexOf(angka + '|') === 0);
+  await Promise.all(kunci.map(k => Promise.resolve(simpanPromise[k])));
 }
 
 function refreshSemuaPaparan(angka) {
-  // Hanya panel yang benar-benar berubah. Membina 474 kad senarai pelajar pada
-  // setiap simpanan markah menyebabkan UI tersekat.
   binaPanelMarkah(angka);
   if (tabAktif === 'koordinator') binaJadualKoord();
   const btn = document.querySelector('#senaraiPelajar button[data-cari][data-angka="' + angka + '"]');
@@ -1704,6 +1550,408 @@ function refreshSemuaPaparan(angka) {
       lencana.textContent = stat.label;
       lencana.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded ' + (stat.semua ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500');
     }
+  }
+}
+/* ================= UJIAN AMALI HP3 (digabung daripada aplikasi 2 penilai) ================= */
+/* Markah Lari Pecut (/25) + Lontar Peluru (/25), setiap satu dinilai oleh Penilai 1 & Penilai 2.
+   Disimpan dalam helaian "Amali HP3" melalui action=simpanAmali. */
+
+const AMALI_MAKS = 25;
+const PLACEHOLDER_IMG = 'https://via.placeholder.com/150x200?text=PELAJAR';
+
+const fasaPecut = [{ n: 'Persediaan', m: 12 }, { n: 'Sedia/Mula', m: 8 }, { n: 'Penamat', m: 5 }];
+const fasaLontar = [{ n: 'Sedia', m: 12 }, { n: 'Lungsur', m: 8 }, { n: 'Lontar', m: 3 }, { n: 'Pulihan', m: 2 }];
+
+const checklists = {
+  pecut: [
+    { fasa: 'Persediaan', items: [
+      { text: 'Pemasangan blok permulaan dengan teknik betul tanpa bantuan.', val: 1.5 },
+      { text: 'Melangkah pantas ke garisan setelah isyarat diberikan.', val: 1.5 },
+      { text: 'Posisi dekam & tangan dibuka seluas bahu di belakang garisan.', val: 1.5 },
+      { text: 'Bahu selari dengan garisan dengan tepat.', val: 1.5 }
+    ]},
+    { fasa: 'Sedia', items: [
+      { text: 'Punggung tinggi daripada aras kepala.', val: 1.5 },
+      { text: 'Berat badan dibawa ke hadapan.', val: 1.5 },
+      { text: 'Bahu melepasi garisan & kepala tunduk relaks.', val: 1.5 },
+      { text: 'Kedua-dua kaki bersudut kemas di blok.', val: 1.5 }
+    ]},
+    { fasa: 'Mula', items: [
+      { text: 'Masa tindak balas pantas selepas isyarat.', val: 1.75 },
+      { text: 'Tolakan kaki ke blok secara maksimum (tidak melonjak).', val: 1.75 },
+      { text: 'Koordinasi tangan & kaki betul (hayunan tangan tidak bersilang).', val: 1.75 },
+      { text: 'Ayunan tangan maksimum mengikut fasa pecutan.', val: 1.75 }
+    ]},
+    { fasa: 'Penamat', items: [
+      { text: 'Melintasi garisan dengan didahului bahagian Torso.', val: 2.0 },
+      { text: "Membuat 'Dipping' (tangan diayun ke belakang secara tekal).", val: 2.0 },
+      { text: 'Mengekalkan kepantasan & imbangan melepasi garisan.', val: 2.0 }
+    ]}
+  ],
+  lontar: [
+    { fasa: 'Fasa Persediaan & Sedia', items: [
+      { text: 'Peluru tidak menyentuh tapak tangan (pangkal 3/5 jari).', val: 1.5 },
+      { text: 'Kedudukan peluru menyentuh sisi leher bawah telinga.', val: 1.5 },
+      { text: 'Berdiri membelakangkan kawasan lontaran di bahagian belakang bulatan.', val: 1.5 },
+      { text: 'Teknik sedia dilakukan dengan betul dan tepat.', val: 1.5 }
+    ]},
+    { fasa: 'Fasa Lungsur', items: [
+      { text: 'Lungsurkan kedua belah kaki ke belakang supaya kaki serentak.', val: 1.5 },
+      { text: 'Kedua-dua kaki kekal berada di dalam bulatan semasa lungsur.', val: 1.5 },
+      { text: 'Lungsuran dilakukan secara pantas dan licin.', val: 1.5 },
+      { text: 'Teknik lungsuran dilakukan dengan betul dan tepat.', val: 1.5 }
+    ]},
+    { fasa: 'Fasa Kilasan & Lontaran', items: [
+      { text: 'Kilasan badan (pinggul pusing kiri & atas).', val: 1.75 },
+      { text: 'Menolak sambil lurus lutut (badan terangkat & melentik).', val: 1.75 },
+      { text: 'Pindahan berat badan dari kaki belakang ke hadapan.', val: 1.75 },
+      { text: 'Peluru dilepaskan pada sudut pelepasan yang optimum (45 darjah).', val: 1.75 }
+    ]},
+    { fasa: 'Fasa Pulihan', items: [
+      { text: 'Kaki kanan dibawa ke hadapan selepas pelepasan.', val: 2.0 },
+      { text: 'Lutut dibengkokkan sedikit untuk imbangan stabil.', val: 2.0 },
+      { text: 'Kekal berada di dalam bulatan selepas melontar.', val: 2.0 }
+    ]}
+  ]
+};
+
+const amaliRubrik = {
+  pecut: { tajuk: 'RUBRIK LARI PECUT (/25)', warna: 'text-cyan-700', band: [
+    ['Amat Cemerlang', 23, 25, 'Teknik blok sempurna, punggung tinggi, tindak balas pantas, dipping tepat.'],
+    ['Cemerlang', 19, 22.9, 'Teknik betul dengan kelemahan kecil.'],
+    ['Kepujian', 15, 18.9, 'Teknik asas betul tetapi kurang pantas/tepat.'],
+    ['Sederhana', 13, 14.9, 'Beberapa kelemahan ketara.'],
+    ['Lemah', 0, 12.9, 'Banyak kelemahan dalam teknik.']
+  ]},
+  lontar: { tajuk: 'RUBRIK LONTAR PELURU (/25)', warna: 'text-purple-700', band: [
+    ['Amat Cemerlang', 23, 25, 'Pegangan, sedia, lungsur, kilasan, pulihan — semua tepat.'],
+    ['Cemerlang', 19, 22.9, 'Teknik betul dengan kelemahan kecil.'],
+    ['Kepujian', 15, 18.9, 'Kurang kilasan / ikut lajak.'],
+    ['Sederhana', 13, 14.9, 'Kurang pemindahan berat badan.'],
+    ['Lemah', 0, 12.9, 'Tiada kilasan, tiada lungsur, teknik salah.']
+  ]}
+};
+
+function kategoriAmali(jumlah50) {
+  if (jumlah50 >= 46) return { label: 'AMAT CEMERLANG', warna: 'text-cyan-700' };
+  if (jumlah50 >= 38) return { label: 'CEMERLANG', warna: 'text-emerald-700' };
+  if (jumlah50 >= 30) return { label: 'KEPUJIAN', warna: 'text-purple-700' };
+  return { label: 'LEMAH', warna: 'text-red-600' };
+}
+
+/** Markah amali seorang penilai bagi seorang pelajar: {pecut, lontar} */
+function amaliSaya(angka) {
+  const saya = sesi.email.toLowerCase();
+  const r = (data.amali || []).find(a => a.angkaGiliran === angka && String(a.penilai).toLowerCase() === saya);
+  return r || null;
+}
+
+/** Markah amali rakan penilai (penilai lain). */
+function amaliRakan(angka) {
+  const saya = sesi.email.toLowerCase();
+  const r = (data.amali || []).find(a => a.angkaGiliran === angka && String(a.penilai).toLowerCase() !== saya);
+  return r || null;
+}
+
+/** Purata markah amali semua penilai bagi seorang pelajar. */
+function amaliPurata(angka) {
+  const rekod = (data.amali || []).filter(a => a.angkaGiliran === angka);
+  const terbaik = {};
+  ['pecut', 'lontar'].forEach(medan => {
+    const nilai = rekod.map(r => Number(r[medan])).filter(v => !isNaN(v) && v > 0 || v === 0);
+    const sah = rekod.map(r => r[medan]).filter(v => v !== '' && v !== null && !isNaN(Number(v)));
+    if (sah.length) terbaik[medan] = sah.reduce((a, b) => a + Number(b), 0) / sah.length;
+  });
+  return terbaik;
+}
+
+function isiTapisKelasAmali() {
+  const sel = document.getElementById('amaliTapisKelas');
+  if (!sel) return;
+  const semasa = sel.value;
+  const kelas = Array.from(new Set((data.pelajar || []).map(p => String(p.kelas || '').trim()).filter(Boolean))).sort();
+  sel.innerHTML = '<option value="">Semua kelas</option>' + kelas.map(k => '<option value="' + esc(k) + '">' + esc(k) + '</option>').join('');
+  sel.value = kelas.indexOf(semasa) !== -1 ? semasa : '';
+}
+
+function binaSenaraiAmali() {
+  const box = document.getElementById('senaraiAmali');
+  if (!box) return;
+  box.innerHTML = '';
+  const senarai = data.pelajar || [];
+  senarai.forEach(p => {
+    const purata = amaliPurata(p.angkaGiliran);
+    const total = (purata.pecut || 0) + (purata.lontar || 0);
+    const kat = kategoriAmali(total);
+    const btn = document.createElement('button');
+    btn.className = 'w-full text-left px-3 py-2 rounded-lg border text-xs transition-colors ' +
+      (amaliAktif === p.angkaGiliran ? 'bg-cyan-50 border-cyan-300 ring-1 ring-cyan-400' : 'bg-white border-slate-200 hover:bg-slate-50');
+    btn.dataset.cari = (p.nama + ' ' + p.angkaGiliran).toLowerCase();
+    btn.dataset.kelas = String(p.kelas || '').trim();
+    btn.innerHTML = '<div class="flex items-center justify-between gap-2">' +
+      '<div class="min-w-0"><p class="font-bold truncate">' + esc(p.nama || '(tiada nama)') + '</p>' +
+      '<p class="text-[10px] text-slate-400 font-mono">' + esc(p.angkaGiliran) + '</p></div>' +
+      '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded ' + (total > 0 ? kat.warna + ' bg-slate-50' : 'bg-slate-100 text-slate-400') + '">' + (total > 0 ? total.toFixed(1) + '/50' : '—') + '</span>' +
+      '</div>';
+    box.appendChild(btn);
+  });
+  tapisSenaraiAmali();
+}
+
+function tapisSenaraiAmali() {
+  const kelas = nilaiTapis('amaliTapisKelas');
+  const q = (document.getElementById('amaliCari')?.value || '').toLowerCase();
+  document.querySelectorAll('#senaraiAmali button[data-cari]').forEach(b => {
+    const lulus = (!kelas || b.dataset.kelas === kelas) && (b.dataset.cari || '').includes(q);
+    b.style.display = lulus ? '' : 'none';
+  });
+}
+
+function binaPanelAmali(angka) {
+  const p = (data.pelajar || []).find(x => x.angkaGiliran === angka);
+  const panel = document.getElementById('panelAmali');
+  if (!p) { panel.innerHTML = '<div class="card p-6 text-center text-slate-400 text-sm">Pilih pelajar.</div>'; return; }
+
+  const p1 = (data.pelajar.find(x => x.angkaGiliran === angka) || {}).penilai1 || '';
+  const p2 = (data.pelajar.find(x => x.angkaGiliran === angka) || {}).penilai2 || '';
+  const perananSaya = String(p1).toLowerCase() === sesi.email.toLowerCase() ? 'Penilai 1'
+    : (String(p2).toLowerCase() === sesi.email.toLowerCase() ? 'Penilai 2' : 'Penilai');
+
+  const saya = amaliSaya(angka) || { pecut: '', lontar: '' };
+  const rakan = amaliRakan(angka);
+  const purata = amaliPurata(angka);
+  const jumlah50 = (purata.pecut || 0) + (purata.lontar || 0);
+  const kat = kategoriAmali(jumlah50);
+
+  let html = '<div class="card p-4">' +
+    '<div class="flex flex-wrap items-start justify-between gap-2">' +
+    '<div><h2 class="font-bold text-base">' + esc(p.nama) + '</h2>' +
+    '<p class="text-xs text-slate-500 font-mono">' + esc(p.angkaGiliran) + (p.kelas ? ' · ' + esc(p.kelas) : '') +
+    ' · Anda: <span class="font-bold text-cyan-700">' + esc(perananSaya) + '</span></p></div>' +
+    '<div class="text-right"><p class="text-[10px] text-slate-400 font-bold uppercase">Jumlah Amali (Purata P1/P2)</p>' +
+    '<p class="text-3xl font-bold text-cyan-700 font-mono">' + jumlah50.toFixed(2) + ' / 50</p>' +
+    '<p class="text-[11px] font-bold ' + kat.warna + '">' + kat.label + '</p></div></div>' +
+    '<p class="text-[10px] text-slate-400 mt-1">Wajaran: Lari Pecut 25% + Lontar Peluru 25% (jumlah bersama komponen lain = 100%).</p>' +
+    '<div class="mt-2 flex h-3 rounded-full overflow-hidden bg-slate-100" title="Sumbangan markah amali daripada 50">' +
+    '<div style="width:' + (jumlah50 ? (purata.pecut || 0) / 50 * 100 : 0) + '%" class="bg-cyan-500"></div>' +
+    '<div style="width:' + (jumlah50 ? (purata.lontar || 0) / 50 * 100 : 0) + '%" class="bg-purple-500"></div>' +
+    '</div>' +
+    '<div class="flex justify-between text-[9px] font-bold mt-1">' +
+    '<span class="text-cyan-700">Pecut ' + (purata.pecut || 0).toFixed(1) + '/25</span>' +
+    '<span class="text-purple-700">Lontar ' + (purata.lontar || 0).toFixed(1) + '/25</span>' +
+    '</div>' +
+    '</div>';
+
+  [['pecut', 'LARI PECUT', 'cyan', fasaPecut, 'pecut'], ['lontar', 'LONTAR PELURU', 'purple', fasaLontar, 'lontar']].forEach(([medan, tajuk, warna, fasa, kunciRubrik]) => {
+    const nilai = saya[medan] === '' || saya[medan] === null || saya[medan] === undefined ? '' : Number(saya[medan]);
+    const peer = rakan && rakan[medan] !== '' && rakan[medan] !== null ? Number(rakan[medan]) : null;
+    const pur = purata[medan];
+    html += '<div class="card p-4 border-l-4 ' + (warna === 'cyan' ? 'border-cyan-400' : 'border-purple-400') + '">' +
+      '<div class="flex flex-wrap justify-between items-start gap-2 mb-2">' +
+      '<div><h3 class="font-bold text-sm">Ujian Amali — ' + tajuk + ' (0–25)</h3>' +
+      '<p class="text-[10px] text-slate-400 font-bold uppercase">Fasa: ' + fasa.map(f => f.n + ' ' + f.m + 'm').join(' · ') + '</p></div>' +
+      '<div class="text-right"><p class="text-[10px] text-slate-400 font-bold uppercase">Purata P1/P2</p>' +
+      '<p class="text-lg font-bold text-slate-800 font-mono">' + (pur === undefined ? '—' : pur.toFixed(2) + ' / ' + AMALI_MAKS) + '</p></div></div>' +
+      '<div class="flex flex-wrap items-center gap-3">' +
+      '<input id="amali_' + medan + '" type="number" step="0.5" min="0" max="25" value="' + (nilai === '' ? '' : nilai) + '" ' +
+      'onchange="simpanAmali(\'' + angka + '\')" ' +
+      'class="w-28 px-3 py-3 rounded-xl border-2 border-slate-300 text-2xl font-bold font-mono text-center focus:border-cyan-500 focus:outline-none">' +
+      '<span class="text-[11px] text-slate-400">/ 25</span>' +
+      (peer !== null ? '<span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded px-1.5 py-0.5">' + esc(namaPenilai(rakan.penilai)) + ': ' + peer + '</span>' : '') +
+      '<button onclick="bukaSenaraiSemak(\'' + medan + '\',' + (nilai === '' ? 0 : nilai) + ')" class="text-[11px] font-bold px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-600">✅ Senarai semak</button>' +
+      '<button onclick="bukaRubrikAmali(\'' + medan + '\')" class="text-[11px] font-bold px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-600">📖 Rubrik</button>' +
+      '</div>';
+    if (nilai !== '') {
+      const band = amaliRubrik[kunciRubrik].band.find(b => nilai >= b[1] && nilai <= b[2]);
+      if (band) html += '<p class="mt-2 text-[11px] rounded-lg px-3 py-2 band-ok border"><b>' + esc(band[0]) + '</b> (' + band[1] + '–' + band[2] + ') — ' + esc(band[3]) + '</p>';
+    }
+    html += '</div>';
+  });
+
+  panel.innerHTML = html;
+}
+
+function simpanAmali(angka) {
+  const elP = document.getElementById('amali_pecut');
+  const elL = document.getElementById('amali_lontar');
+  const pecut = elP ? elP.value.trim() : '';
+  const lontar = elL ? elL.value.trim() : '';
+  if (pecut !== '' && (isNaN(Number(pecut)) || Number(pecut) < 0 || Number(pecut) > 25)) { toast('Markah Lari Pecut mesti 0–25.', 'error'); return; }
+  if (lontar !== '' && (isNaN(Number(lontar)) || Number(lontar) < 0 || Number(lontar) > 25)) { toast('Markah Lontar Peluru mesti 0–25.', 'error'); return; }
+  const saya = sesi.email.toLowerCase();
+  panggil({ action: 'simpanAmali', angkaGiliran: angka, pecut: pecut, lontar: lontar }).then(res => {
+    if (!res || res.status !== 'success') { toast((res && res.message) || 'Gagal simpan amali.', 'error'); return; }
+    data.amali = (data.amali || []).filter(a => !(a.angkaGiliran === angka && String(a.penilai).toLowerCase() === saya));
+    if (pecut !== '' || lontar !== '') {
+      data.amali.push({ id: angka + '|' + saya, angkaGiliran: angka, penilai: saya, pecut: pecut === '' ? '' : Number(pecut), lontar: lontar === '' ? '' : Number(lontar), tarikh: new Date().toISOString() });
+    }
+    binaPanelAmali(angka);
+    binaSenaraiAmali();
+    if (tabAktif === 'koordinator') binaJadualKoord();
+    // Segar keputusan (jumlah berwajaran) tanpa memutar paparan
+    muatData({ senyap: true });
+    toast('Markah amali disimpan.', 'ok');
+  }).catch(e => toast('Ralat simpan amali: ' + e.message, 'error'));
+}
+
+/* ---- Modal senarai semak & rubrik (dikongsi) ---- */
+function bukaSenaraiSemak(medan, markahSedia) {
+  const modal = document.createElement('div');
+  modal.id = 'modalSemak';
+  modal.className = 'fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm';
+  const senarai = checklists[medan];
+  const nilaiSedia = Number(markahSedia) || 0;
+  modal.innerHTML = '<div class="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl">' +
+    '<div class="p-4 border-b flex justify-between items-center"><div>' +
+    '<h2 class="font-bold text-base">Senarai Semak — ' + (medan === 'pecut' ? 'Lari Pecut' : 'Lontar Peluru') + '</h2>' +
+    '<p class="text-[10px] text-slate-500 font-bold uppercase">Tanda kriteria teknikal yang dipenuhi</p></div>' +
+    '<button onclick="tutupSemak()" class="text-2xl text-slate-400 hover:text-slate-700">×</button></div>' +
+    '<div class="p-4 overflow-y-auto space-y-4" id="isiSemak">' +
+    senarai.map(sek => '<div><h4 class="text-[10px] font-bold text-slate-400 uppercase mb-2 border-l-2 border-teal-500 pl-2">' + esc(sek.fasa) + '</h4>' +
+      '<div class="space-y-1.5">' + sek.items.map(it =>
+        '<button type="button" data-val="' + it.val + '" onclick="togelSemak(this)" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg border text-left text-[11px] transition-colors bg-slate-50 border-slate-200 hover:bg-teal-50">' +
+        '<span class="w-5 h-5 rounded border-2 border-teal-500 flex items-center justify-center text-[12px] font-bold text-transparent">✓</span>' +
+        '<span class="flex-1">' + esc(it.text) + '</span>' +
+        '<span class="text-[10px] font-mono font-bold text-slate-400">' + it.val + 'm</span></button>').join('') +
+      '</div></div>').join('') +
+    '</div>' +
+    '<div class="p-4 border-t bg-slate-50 flex justify-between items-center">' +
+    '<div><span class="text-[10px] uppercase text-slate-400 font-bold block">Markah terkumpul:</span>' +
+    '<span id="skorSemak" class="text-2xl font-bold text-teal-700 font-mono">0.00</span><span class="text-sm text-slate-400"> / 25</span></div>' +
+    '<div class="flex gap-2"><button onclick="kosongSemak()" class="text-xs font-bold px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-600">Kosong</button>' +
+    '<button onclick="gunaSemak(\'' + medan + '\')" class="text-xs font-bold px-4 py-2 rounded-lg bg-teal-700 text-white">Guna markah ini</button></div></div>';
+  document.body.appendChild(modal);
+  // P0#4: JANGAN pre-tick kriteria berdasarkan markah sedia ada (meneka/bohong).
+  // Papar markah sedia ada sebagai rujukan sahaja; pengguna menandakan kriteria dari kosong.
+  if (nilaiSedia > 0) {
+    const nota = modal.querySelector('#isiSemak');
+    const rujuk = document.createElement('p');
+    rujuk.className = 'text-[11px] font-bold text-slate-500 bg-slate-100 rounded-lg px-3 py-2';
+    rujuk.textContent = 'Markah sedia ada: ' + nilaiSedia.toFixed(2) + ' / 25 — tanda kriteria di bawah untuk mengira semula dari kosong.';
+    nota.prepend(rujuk);
+  }
+}
+
+function togelSemak(el) {
+  el.classList.toggle('bg-teal-600');
+  el.classList.toggle('border-teal-600');
+  el.classList.toggle('text-white');
+  const mark = el.querySelector('span');
+  mark.classList.toggle('text-transparent');
+  let total = 0;
+  document.querySelectorAll('#isiSemak button').forEach(b => { if (b.classList.contains('bg-teal-600')) total += Number(b.dataset.val); });
+  document.getElementById('skorSemak').textContent = Math.min(AMALI_MAKS, total).toFixed(2);
+}
+
+function kosongSemak() {
+  document.querySelectorAll('#isiSemak button.bg-teal-600').forEach(b => b.click());
+}
+
+function gunaSemak(medan) {
+  const skor = document.getElementById('skorSemak').textContent;
+  const el = document.getElementById('amali_' + medan);
+  if (el) { el.value = skor; simpanAmali(amaliAktif); }
+  tutupSemak();
+}
+
+function tutupSemak() {
+  const m = document.getElementById('modalSemak');
+  if (m) m.remove();
+}
+
+function bukaRubrikAmali(medan) {
+  const modal = document.createElement('div');
+  modal.id = 'modalRubrikAmali';
+  modal.className = 'fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm';
+  const r = amaliRubrik[medan];
+  modal.innerHTML = '<div class="bg-white rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl">' +
+    '<div class="p-4 border-b flex justify-between items-center"><h2 class="font-bold text-base ' + r.warna + '">' + esc(r.tajuk) + '</h2>' +
+    '<button onclick="tutupRubrikAmali()" class="text-2xl text-slate-400 hover:text-slate-700">×</button></div>' +
+    '<div class="p-4 overflow-y-auto space-y-2">' +
+    r.band.map(b => '<div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">' +
+      '<p class="text-xs font-bold">' + esc(b[0]) + ' <span class="font-mono text-slate-400">(' + b[1] + '–' + b[2] + ')</span></p>' +
+      '<p class="text-[11px] text-slate-600 mt-0.5">' + esc(b[3]) + '</p></div>').join('') +
+    '</div>';
+  document.body.appendChild(modal);
+}
+
+function tutupRubrikAmali() {
+  const m = document.getElementById('modalRubrikAmali');
+  if (m) m.remove();
+}
+/* ================= DASBOR INTERAKTIF KOORDINATOR ================= */
+let grafKoor = null;
+
+function kotakDasbor(label, nilai, nota, kelas) {
+  return '<div class="rounded-xl p-3.5 ' + kelas + ' card-hover shadow-sm">' +
+    '<p class="lbl text-[9px] font-bold uppercase tracking-wider">' + esc(label) + '</p>' +
+    '<p class="text-2xl font-extrabold leading-tight font-mono">' + esc(nilai) + '</p>' +
+    (nota ? '<p class="lbl text-[9px] font-bold mt-0.5">' + esc(nota) + '</p>' : '') + '</div>';
+}
+
+function binaDasborKoor() {
+  const d = document.getElementById('dasborKoor');
+  if (!d) return;
+  const kep = data.keputusan || [];
+  const dinilai = kep.filter(r => Object.keys(r.komponen || {}).some(k => r.komponen[k] && r.komponen[k].markah !== null));
+  const j = dinilai.map(r => Number(r.jumlah) || 0);
+  const purata = j.length ? j.reduce((a, b) => a + b, 0) / j.length : null;
+  const sp = j.length > 1 ? Math.sqrt(j.reduce((a, b) => a + Math.pow(b - purata, 2), 0) / j.length) : null;
+  const lulus = j.filter(v => v >= 40).length;
+
+  d.innerHTML =
+    kotakDasbor('Dinilai', dinilai.length + ' / ' + kep.length, 'pelajar', 'stat-grad') +
+    kotakDasbor('Purata', purata === null ? '—' : purata.toFixed(1) + '%', 'markah keseluruhan', 'stat-indigo') +
+    kotakDasbor('Sisihan Piawai', sp === null ? '—' : sp.toFixed(2), 'sebaran markah', 'stat-rose') +
+    kotakDasbor('Lulus (≥40)', lulus + ' (' + (dinilai.length ? Math.round(lulus / dinilai.length * 100) : 0) + '%)', 'peratus kelulusan', 'stat-slate');
+
+  // Oil Motion: nombor statistik naik halus (count-up) bila kad dibina
+  if (window.oilCountUp) {
+    var nums = d.querySelectorAll('.text-2xl');
+    [null, purata, sp, null].forEach((v, ix) => {
+      if (v !== null && nums[ix]) window.oilCountUp(nums[ix], v, ix === 2 ? 2 : 1);
+    });
+  }
+
+  // Graf bar taburan gred (interaktif, tooltip Chart.js)
+  const canvas = document.getElementById('grafKoor');
+  if (canvas && typeof Chart !== 'undefined') {
+    const GRED = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'F'];
+    const kira = {};
+    GRED.forEach(g => kira[g] = 0);
+    dinilai.forEach(r => { if (kira[r.gred] !== undefined) kira[r.gred]++; });
+    if (grafKoor) grafKoor.destroy();
+    grafKoor = new Chart(canvas.getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: GRED,
+        datasets: [{
+          label: 'Bil. pelajar', data: GRED.map(g => kira[g]),
+          backgroundColor: GRED.map(g => ({ 'A+': '#0d9488', 'A': '#14b8a6', 'A-': '#2dd4bf', 'B+': '#0284c7', 'B': '#38bdf8', 'B-': '#7dd3fc', 'C+': '#a16207', 'C': '#ca8a04', 'C-': '#eab308', 'D+': '#f97316', 'D': '#fb923c', 'F': '#ef4444' }[g])),
+          borderRadius: 5
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { displayColors: false } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } }
+      }
+    });
+  }
+
+  // Kemajuan penilaian setiap komponen (bar halus)
+  const kem = document.getElementById('kemajuanKoor');
+  if (kem) {
+    const komp = komponenAktif();
+    kem.innerHTML = komp.map(k => {
+      const terisi = kep.filter(r => r.komponen[k.kod] && r.komponen[k.kod].markah !== null).length;
+      const pct = kep.length ? Math.round(terisi / kep.length * 100) : 0;
+      const warna = pct >= 80 ? 'text-emerald-700' : pct >= 40 ? 'text-amber-700' : 'text-red-600';
+      return '<div><div class="flex justify-between items-center mb-1">' +
+        '<span class="text-[10px] font-bold text-slate-600 truncate max-w-[70%]">' + esc(k.nama) + '</span>' +
+        '<span class="text-[10px] font-mono font-bold ' + warna + '">' + pct + '%</span></div>' +
+        '<div class="progress-thin"><div style="width:' + pct + '%"></div></div></div>';
+    }).join('');
   }
 }
 
@@ -1730,7 +1978,7 @@ function binaJadualKoord() {
     bilTapis++;
     const tr = document.createElement('tr');
     tr.className = 'border-b border-slate-100 hover:bg-slate-50 cursor-pointer';
-    tr.onclick = () => { pelajarAktif = row.angkaGiliran; tukarTab('penilai'); binaSenaraiPelajar(); binaPanelMarkah(row.angkaGiliran); segarMarkahPelajar(row.angkaGiliran); };
+    tr.onclick = () => { pelajarAktif = row.angkaGiliran; tukarTab('penilai'); binaSenaraiPelajar(); binaPanelMarkah(row.angkaGiliran); };
     const adaData = komp.some(k => row.komponen[k.kod] && row.komponen[k.kod].markah !== null);
     let html = '<td class="px-3 py-2"><p class="font-bold">' + esc(row.nama) + '</p><p class="text-[10px] text-slate-400 font-mono">' + esc(row.angkaGiliran) + '</p></td>';
     komp.forEach(k => {
@@ -1761,6 +2009,8 @@ function binaJadualKoord() {
       : (jumlah + ' pelajar');
   }
 
+  binaDasborKoor();
+
   if (!(data.keputusan || []).length) {
     badan.innerHTML = '<tr><td colspan="' + (komp.length + 5) + '" class="text-center py-6 text-slate-400">' +
       (semakKoord()
@@ -1772,77 +2022,6 @@ function binaJadualKoord() {
 }
 
 /* ================= RUBRIK ================= */
-/* ================= PENJANAAN RUBRIK AI (sekali sahaja) ================= */
-function paparStatusRubrikAI() {
-  const st = document.getElementById('statusRubrikAI');
-  const btn1 = document.getElementById('btnJanaRubrik');
-  const btn2 = document.getElementById('btnJanaSemula');
-  if (!st || !btn1 || !btn2) return;
-  let m = null;
-  try { m = JSON.parse(((data.konfigurasi || {}).RUBRIK_DIJANA) || 'null'); } catch (e) { m = null; }
-  if (m && m.masa) {
-    st.innerHTML = '<span class="text-emerald-700 font-bold">Rubrik sudah dijana</span> pada ' +
-      esc(new Date(m.masa).toLocaleString('ms-MY', { dateStyle: 'short', timeStyle: 'short' })) +
-      ' daripada <b>' + esc(m.sumber || '-') + '</b>. Tiada token digunakan lagi.';
-    btn1.disabled = true;
-    btn1.textContent = 'Telah dijana';
-    btn2.classList.remove('hidden');
-  } else {
-    st.innerHTML = '<span class="text-slate-500">Belum dijana. Muat naik PDF atau beri URL, kemudian klik Jana.</span>';
-    btn1.disabled = false;
-    btn1.textContent = 'Jana rubrik (AI)';
-    btn2.classList.add('hidden');
-  }
-}
-
-function bacaBase64(fail) {
-  return new Promise((ok, gagal) => {
-    const r = new FileReader();
-    r.onload = () => ok(String(r.result).split(',')[1] || '');
-    r.onerror = () => gagal(new Error('Gagal membaca fail.'));
-    r.readAsDataURL(fail);
-  });
-}
-
-async function janaRubrikAI(paksa) {
-  const fail = document.getElementById('failRubrikPdf').files[0];
-  const url = document.getElementById('urlRubrik').value.trim();
-  const mesej = document.getElementById('mesejRubrikAI');
-  if (!fail && !url) { toast('Muat naik PDF atau beri pautan URL.', 'warn'); return; }
-  if (fail && fail.size > 10 * 1024 * 1024) { toast('Fail terlalu besar (maks 10 MB).', 'error'); return; }
-  if (paksa && !confirm('Jana semula akan menggunakan token API lagi dan menggantikan band rubrik sedia ada. Teruskan?')) return;
-
-  const btn = paksa ? document.getElementById('btnJanaSemula') : document.getElementById('btnJanaRubrik');
-  const teksAsal = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = 'Sedang menjana…';
-  if (mesej) mesej.textContent = 'Menghantar kepada Google AI. Boleh mengambil masa sehingga satu minit.';
-  try {
-    const payload = { action: 'uploadRubrik', paksa: !!paksa };
-    if (fail) {
-      payload.dataBase64 = await bacaBase64(fail);
-      payload.mime = 'application/pdf';
-      payload.namaFail = fail.name;
-    } else {
-      payload.url = url;
-    }
-    const res = await panggil(payload);
-    if (!res || res.status !== 'success') throw new Error((res && res.message) || 'Penjanaan gagal.');
-    toast(res.message, res.dijana ? 'ok' : 'warn');
-    if (mesej) mesej.textContent = res.message;
-    if (res.maklumat && data.konfigurasi) data.konfigurasi.RUBRIK_DIJANA = JSON.stringify(res.maklumat);
-    paparStatusRubrikAI();
-    muatData();
-    if (komponenRubrikAktif) binaPanelRubrik();
-  } catch (e) {
-    toast('Ralat: ' + e.message, 'error');
-    if (mesej) mesej.textContent = 'Ralat: ' + e.message;
-  } finally {
-    btn.textContent = teksAsal;
-    paparStatusRubrikAI();
-  }
-}
-
 function binaSenaraiKomponen() {
   const box = document.getElementById('senaraiKomponen');
   if (!box) return;
@@ -1864,7 +2043,6 @@ function binaSenaraiKomponen() {
   }
 }
 
-/** Betulkan band yang skalanya tidak sepadan dengan skalaMaks komponen (cth. ujian 0–100 pada /30). */
 function selarasSemuaBand() {
   const status = document.getElementById('statusSelaras');
   if (status) status.textContent = 'Menyelaras…';
@@ -1937,7 +2115,6 @@ function field(label, id, nilai) {
 function tambahBand() {
   window._bandKerja = window._bandKerja || [];
   window._bandKerja.push({ komponenKod: komponenRubrikAktif, nama: 'Band baharu', minMarkah: 0, maxMarkah: 0, deskriptor: '', susunan: window._bandKerja.length + 1 });
-  const k = (data.komponen || []).find(x => x.kod === komponenRubrikAktif);
   const sementara = data.band;
   data.band = (data.band || []).filter(b => b.komponenKod !== komponenRubrikAktif).concat(window._bandKerja);
   binaPanelRubrik();
@@ -1963,7 +2140,7 @@ function simpanKomponen(kod) {
     skalaMaks: document.getElementById('rk_skala').value,
     bilCubaan: document.getElementById('rk_cubaan').value,
     bilPenilai: document.getElementById('rk_penilai').value,
-    susunan: ((data.komponen || []).find(x => x.kod === kod) || {}).susunan || 0, aktif: true
+    susunan: 0, aktif: true
   }).then(res => { toast(res.message, res.status === 'success' ? 'ok' : 'error'); if (res.status === 'success') muatData(); });
 }
 
@@ -1983,12 +2160,11 @@ function simpanBand(kod) {
 }
 
 function tambahKomponen() {
-  const kod = prompt('Kod komponen (huruf kecil, tanpa ruang):');
+  const kod = prompt('Kod komponen (huruf kecil, tanpa ruang). Gunakan "amali_pecut" / "amali_lontar" untuk komponen amali:');
   if (!kod) return;
   panggil({ action: 'simpanKomponen', kod: kod, nama: 'Komponen baharu', tugasan: '', hpp: 'HP3', wajaran: 1, skalaMaks: 10, bilCubaan: 2, bilPenilai: 2, susunan: 99, aktif: true })
     .then(res => { toast(res.message, res.status === 'success' ? 'ok' : 'error'); if (res.status === 'success') muatData(); });
 }
-
 /* ================= TETAPAN ================= */
 /* ===== PENGURUSAN DATA PELAJAR ===== */
 let pilihanData = new Set();
@@ -2009,8 +2185,6 @@ function muatTurunTemplat() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   toast('Templat CSV dimuat turun. Buka dengan Excel.', 'ok');
 }
-
-/* ================= MUAT NAIK FAIL (CSV / TSV / TXT) ================= */
 
 /** Pecah satu baris CSV dengan hormat kepada petikan "..." */
 function pecahBarisCSV(baris) {
@@ -2041,11 +2215,8 @@ function bacaFailPelajar(teks) {
   let baris = bersih.split('\n').map(s => s.replace(/\s+$/, '')).filter(s => s.trim() !== '');
   if (!baris.length) return { rekod: [], ralat: ['Fail kosong.'] };
 
-  // Header: kenal pasti lajur mengikut nama, supaya susunan bebas
   let indeks = { angka: 0, nama: 1, noKP: 2, kelas: 3, kumpulan: 4, jantina: 5, penilai1: 6, penilai2: 7 };
   const kepala = pecahBarisCSV(baris[0]).map(s => s.toLowerCase().replace(/[^a-z0-9]/g, ''));
-  // Baris dianggap header hanya jika sekurang-kurangnya DUA sel tepat menyerupai nama lajur,
-  // supaya baris data (cth. nama pelajar "Nama") tidak tersalah buang.
   const TOKEN_HEADER = ['angkagiliran', 'angkagil', 'giliran', 'nama', 'namapenuh', 'nokp', 'kadpengenalan', 'kp', 'kelas', 'kumpulan', 'kelompok', 'jantina', 'penilai1', 'penilai2', 'p1', 'p2'];
   const padananHeader = kepala.filter(k => TOKEN_HEADER.indexOf(k) !== -1).length;
   const adaHeader = padananHeader >= 2;
@@ -2057,7 +2228,7 @@ function bacaFailPelajar(teks) {
       return -1;
     };
     indeks = {
-      angka: cari('angkagiliran', 'angkagil', 'giliran', 'no'),
+      angka: cari('angkagiliran', 'angkagil', 'giliran'),
       nama: cari('namapenuh', 'nama'),
       noKP: cari('nokp', 'kadpengenalan', 'kp'),
       kelas: cari('kelas'),
@@ -2149,9 +2320,7 @@ function batalMuatNaik() {
   if (status) status.textContent = '';
 }
 
-/** Hantar rekod yang sudah dipratonton ke backend. */
-/** Hantar rekod dalam kelompok (lalai 150) supaya setiap permintaan kekal jauh di bawah
- *  had 30s LockService Apps Script — 474 pelajar dalam satu panggilan boleh kena "Lock timeout". */
+/** Hantar rekod dalam kelompok supaya setiap permintaan kekal pantas. */
 const SAIZ_KELOMPOK = 150;
 
 function sahkanMuatNaik() {
@@ -2163,7 +2332,6 @@ function sahkanMuatNaik() {
   for (let i = 0; i < jumlah; i += SAIZ_KELOMPOK) kelompok.push(semua.slice(i, i + SAIZ_KELOMPOK));
 
   const status = document.getElementById('statusMuatNaik');
-  const kotak = document.getElementById('pratontonMuatNaik');
   const butangImport = document.querySelector('#pratontonMuatNaik button[onclick="sahkanMuatNaik()"]');
   if (butangImport) { butangImport.disabled = true; butangImport.textContent = 'Mengimport…'; }
 
@@ -2181,8 +2349,8 @@ function sahkanMuatNaik() {
     if (i >= kelompok.length) {
       const mesej = berjaya + ' pelajar diimport' + (gagal ? ' · ' + gagal + ' gagal' : '') + '.';
       toast(mesej, gagal ? 'warn' : 'ok');
-      if (ralatSemua.length) {
-        if (status) status.innerHTML = '<span class="text-amber-700 font-bold">' + mesej + ' ' + esc(ralatSemua.slice(0, 3).join(' · ')) + '</span>';
+      if (ralatSemua.length && status) {
+        status.innerHTML = '<span class="text-amber-700 font-bold">' + mesej + ' ' + esc(ralatSemua.slice(0, 3).join(' · ')) + '</span>';
       }
       batalMuatNaik();
       muatData();
@@ -2233,32 +2401,17 @@ function binaJadualData() {
       '<td class="px-2 py-2">' + esc(p.kelas || '—') + '</td>' +
       '<td class="px-2 py-2">' + esc(p.jantina || '—') + '</td>' +
       '<td class="px-2 py-2 text-[10px]">' + esc(String(p.penilai1 || '').split('@')[0] || '—') + '</td>' +
-      '<td class="px-2 py-2 text-[10px]">' + esc(String(p.penilai2 || '').split('@')[0] || '—') + '</td>' +
-      '<td class="px-2 py-2 text-center"><button type="button" data-angka="' + esc(p.angkaGiliran) + '" onclick="padamSatu(this.dataset.angka)" ' +
-      'class="text-[10px] font-bold text-red-700 border border-red-300 rounded-lg px-2 py-1">Padam</button></td>';
+      '<td class="px-2 py-2 text-[10px]">' + esc(String(p.penilai2 || '').split('@')[0] || '—') + '</td>';
     tbody.appendChild(tr);
   });
 
   if (!senarai.length) {
-    tbody.innerHTML = '<tr><td colspan="8" class="text-center py-6 text-slate-400">' +
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-6 text-slate-400">' +
       (semua.length ? 'Tiada padanan carian.' : 'Belum ada pelajar. Import atau tambah satu-satu.') + '</td></tr>';
   }
 
   document.getElementById('kiraData').textContent = senarai.length + ' / ' + semua.length + ' pelajar';
   kemasKemasKiniButangPadam();
-}
-
-function padamSatu(angka) {
-  const p = (data.pelajar || []).find(x => x.angkaGiliran === angka) || {};
-  if (!confirm('Padam ' + (p.nama || angka) + '? Semua markah pelajar ini turut dipadam.')) return;
-  panggil({ action: 'padamPelajar', angkaGiliran: angka }).then(res => {
-    toast((res && res.message) || 'Selesai.', res && res.status === 'success' ? 'ok' : 'error');
-    if (res && res.status === 'success') {
-      pilihanData.delete(angka);
-      if (pelajarAktif === angka) { pelajarAktif = null; binaPanelMarkah(null); }
-      muatData();
-    }
-  }).catch(e => toast('Ralat: ' + e.message, 'error'));
 }
 
 function togelPilih(angka, pilih) {
@@ -2303,24 +2456,19 @@ function padamSemua() {
 }
 
 function simpanPelajar() {
-  const angka = document.getElementById('plAngka').value.trim();
-  const sedia = (data.pelajar || []).find(x => x.angkaGiliran === angka) || {};
-  // Medan dibiarkan kosong = kekalkan nilai sedia ada.
-  const isi = (id, medan) => document.getElementById(id).value.trim() || sedia[medan] || '';
   panggil({
     action: 'simpanPelajar',
-    angkaGiliran: angka,
-    nama: isi('plNama', 'nama'),
-    noKP: isi('plKP', 'noKP'),
-    kelas: isi('plKelas', 'kelas'),
-    kumpulan: isi('plKumpulan', 'kumpulan'),
-    jantina: isi('plJantina', 'jantina'),
-    penilai1: isi('plP1', 'penilai1'),
-    penilai2: isi('plP2', 'penilai2')
+    angkaGiliran: document.getElementById('plAngka').value,
+    nama: document.getElementById('plNama').value,
+    noKP: document.getElementById('plKP').value,
+    kelas: document.getElementById('plKelas').value,
+    jantina: document.getElementById('plJantina').value,
+    penilai1: document.getElementById('plP1').value,
+    penilai2: document.getElementById('plP2').value
   }).then(res => {
     toast(res.message, res.status === 'success' ? 'ok' : 'error');
     if (res.status === 'success') {
-      ['plAngka', 'plNama', 'plKP', 'plKelas', 'plKumpulan', 'plP1', 'plP2'].forEach(id => document.getElementById(id).value = '');
+      ['plAngka', 'plNama', 'plKP', 'plKelas', 'plP1', 'plP2'].forEach(id => document.getElementById(id).value = '');
       document.getElementById('plJantina').value = '';
       muatData();
     }
@@ -2333,13 +2481,9 @@ function importPelajar() {
     .map(s => s.replace(/\s+$/, ''))
     .filter(s => s.trim() !== '');
   if (!baris.length) { toast('Tiada baris untuk diimport.', 'warn'); return; }
-
-  // Buang baris header jika ada
   if (/angka\s*giliran|angkaGiliran/i.test(baris[0])) baris.shift();
-
   const rekod = baris.map(s => s.split('\t').length > 1 ? s.split('\t') : s.split(','));
   if (!rekod.length) { toast('Tiada rekod sah.', 'warn'); return; }
-
   toast('Mengimport ' + rekod.length + ' pelajar…', 'ok');
   panggil({ action: 'importPelajar', baris: rekod }).then(res => {
     if (!res || res.status !== 'success') { toast((res && res.message) || 'Import gagal.', 'error'); return; }
@@ -2390,7 +2534,6 @@ function binaSenaraiPenilai() {
     box.appendChild(d);
   });
 }
-
 /* ================= REKOD PRESTASI ================= */
 let susunRekod = { kunci: 'kelas', arah: 1 };
 const URUT_GRED = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'F', ''];
@@ -2444,7 +2587,6 @@ function binaRekodPrestasi() {
   const badan = document.getElementById('badanRekod');
   if (!kepala || !badan) return;
 
-  // Isi senarai kelas (sekali, kekalkan pilihan)
   const pilihKelas = document.getElementById('rkFilterKelas');
   if (pilihKelas) {
     const kelasSet = Array.from(new Set((data.pelajar || []).map(p => String(p.kelas || '').trim()).filter(Boolean))).sort();
@@ -2469,7 +2611,7 @@ function binaRekodPrestasi() {
   senarai.forEach((r, i) => {
     const tr = document.createElement('tr');
     tr.className = 'hover:bg-slate-50 cursor-pointer';
-    tr.onclick = () => { pelajarAktif = r.angkaGiliran; tukarTab('penilai'); binaSenaraiPelajar(); binaPanelMarkah(r.angkaGiliran); segarMarkahPelajar(r.angkaGiliran); };
+    tr.onclick = () => { pelajarAktif = r.angkaGiliran; tukarTab('penilai'); binaSenaraiPelajar(); binaPanelMarkah(r.angkaGiliran); };
     const warna = !r.adaMarkah ? 'text-slate-300' : (r.jumlah >= 60 ? 'text-emerald-700' : (r.jumlah >= 40 ? 'text-amber-700' : 'text-red-600'));
     tr.innerHTML =
       '<td class="px-2 py-2 text-center text-slate-400">' + (i + 1) + '</td>' +
@@ -2517,8 +2659,9 @@ function muatTurunRekodCSV() {
   toast('CSV rekod prestasi dimuat turun.', 'ok');
 }
 
-/* ================= ANALISIS GRED ================= */
+/* ================= ANALISIS GRED (dengan graf Chart.js) ================= */
 let dataAnalisis = null;
+let grafGred = null;
 
 function muatAnalisisGred() {
   const panel = document.getElementById('panelAnalisis');
@@ -2563,7 +2706,8 @@ function binaPanelAnalisis() {
     kotakStat('Julat', s.julat === null ? '—' : s.julat, 'max − min') +
     '</div></div>';
 
-  h += '<div class="card p-4"><h3 class="font-bold text-sm mb-2">Taburan Gred</h3><div class="space-y-1.5">' +
+  h += '<div class="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-4 items-start">' +
+    '<div class="card p-4"><h3 class="font-bold text-sm mb-2">Taburan Gred</h3><div class="space-y-1.5">' +
     (a.taburanGred || []).map(t =>
       '<div class="flex items-center gap-2">' +
       '<span class="w-8 text-[11px] font-bold text-slate-600">' + esc(t.gred) + '</span>' +
@@ -2571,7 +2715,10 @@ function binaPanelAnalisis() {
       '<div class="h-full bg-teal-600" style="width:' + (t.bilangan ? Math.max(4, t.peratus / maksPeratus * 100) : 0) + '%"></div></div>' +
       '<span class="w-20 text-right text-[11px] font-bold text-slate-700">' + t.bilangan + ' · ' + t.peratus + '%</span>' +
       '</div>').join('') +
-    '</div></div>';
+    '</div></div>' +
+    '<div class="card p-4"><h3 class="font-bold text-sm mb-2">📊 Graf Taburan Gred Calon</h3>' +
+    '<div class="h-64"><canvas id="grafTaburanGred"></canvas></div></div>' +
+    '</div>';
 
   h += '<div class="card p-4"><h3 class="font-bold text-sm mb-2">Ikut Kelas</h3>' +
     '<div class="overflow-auto rounded-lg border border-slate-200"><table class="w-full text-xs border-collapse min-w-[520px]">' +
@@ -2592,9 +2739,22 @@ function binaPanelAnalisis() {
   }
 
   panel.innerHTML = h;
-}
 
-/* ================= SIMULASI & SISIHAN PIAWAI ================= */
+  // Graf bar (Chart.js) — papar semua gred walaupun 0
+  const canvas = document.getElementById('grafTaburanGred');
+  if (canvas && typeof Chart !== 'undefined') {
+    if (grafGred) grafGred.destroy();
+    grafGred = new Chart(canvas.getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: (a.taburanGred || []).map(t => t.gred),
+        datasets: [{ label: 'Jumlah Pelajar', data: (a.taburanGred || []).map(t => t.bilangan), backgroundColor: '#0d9488', borderRadius: 6 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+  }
+}
+/* ================= SIMULASI & SISIHAN PIAWAI (bootstrap / rawak) ================= */
 let dataSimulasi = null;
 
 function nilaiInput(id) {
@@ -2673,7 +2833,6 @@ function binaPanelSimulasi(res) {
 
   panel.innerHTML = h;
 }
-
 /* ================= MODERASI LAM-PT-02 ================= */
 let dataModerasi = null;
 
@@ -2752,6 +2911,14 @@ function tukarCalonModerasi(kategori, indeks, angkaGiliran) {
   binaPanelModerasi();
 }
 
+function senaraiBarisModerasi() {
+  if (!dataModerasi) return [];
+  return []
+    .concat((dataModerasi.kumpulan.tinggi || []).map(r => Object.assign({ _kat: 'TINGGI' }, r)))
+    .concat((dataModerasi.kumpulan.sederhana || []).map(r => Object.assign({ _kat: 'SEDERHANA' }, r)))
+    .concat((dataModerasi.kumpulan.rendah || []).map(r => Object.assign({ _kat: 'RENDAH' }, r)));
+}
+
 function cetakModerasiLAMPT02() {
   if (!dataModerasi) { toast('Jana sampel dahulu sebelum cetak.', 'warn'); return; }
   const m = dataModerasi;
@@ -2760,14 +2927,11 @@ function cetakModerasiLAMPT02() {
   if (!komp.length) { toast('Tiada komponen aktif untuk dicetak.', 'warn'); return; }
 
   const ukuran = 'border:1px solid #000;padding:3px 4px;';
-  const senarai = []
-    .concat((m.kumpulan.tinggi || []).map(r => Object.assign({ _kat: 'TINGGI' }, r)))
-    .concat((m.kumpulan.sederhana || []).map(r => Object.assign({ _kat: 'SEDERHANA' }, r)))
-    .concat((m.kumpulan.rendah || []).map(r => Object.assign({ _kat: 'RENDAH' }, r)));
+  const senarai = senaraiBarisModerasi();
 
   const ulasan = (document.getElementById('modUlasan')?.value || '').trim();
 
-  function barisMaklumat(label, nilai) {
+  function barisMaklumatMod(label, nilai) {
     return '<tr><td style="width:120px;font-weight:bold">' + esc(label) + '</td><td>: ' + esc(nilai || '') + '</td></tr>';
   }
 
@@ -2778,13 +2942,13 @@ function cetakModerasiLAMPT02() {
     '<div style="text-align:center;font-size:8px">Sampel Markah Rendah · Sederhana · Tinggi</div>' +
     '</div>' +
     '<table style="width:100%;border-collapse:collapse;margin-bottom:2mm;font-size:9px">' +
-    barisMaklumat('KAMPUS', konf.kampus || '') +
-    barisMaklumat('PROGRAM', konf.program || '') +
-    barisMaklumat('NAMA KURSUS', konf.namaKursus || '') +
-    barisMaklumat('KOD KURSUS', konf.kodKursus || '') +
-    barisMaklumat('KAEDAH SAMPEL', m.kaedah === 'gred' ? 'Ikut gred (≥70 / 50–69 / <50)' : 'Pecahan tiga (tertile)') +
-    barisMaklumat('BIL. SAMPEL', m.bilangan + ' setiap kategori · jumlah ' + senarai.length + ' pelajar') +
-    barisMaklumat('TARIKH CETAK', new Date().toLocaleDateString('ms-MY', { day: '2-digit', month: '2-digit', year: 'numeric' })) +
+    barisMaklumatMod('KAMPUS', konf.kampus || '') +
+    barisMaklumatMod('PROGRAM', konf.program || '') +
+    barisMaklumatMod('NAMA KURSUS', konf.namaKursus || '') +
+    barisMaklumatMod('KOD KURSUS', konf.kodKursus || '') +
+    barisMaklumatMod('KAEDAH SAMPEL', m.kaedah === 'gred' ? 'Ikut gred (≥70 / 50–69 / <50)' : 'Pecahan tiga (tertile)') +
+    barisMaklumatMod('BIL. SAMPEL', m.bilangan + ' setiap kategori · jumlah ' + senarai.length + ' pelajar') +
+    barisMaklumatMod('TARIKH CETAK', new Date().toLocaleDateString('ms-MY', { day: '2-digit', month: '2-digit', year: 'numeric' })) +
     '</table>';
 
   html += '<table style="width:100%;border-collapse:collapse;font-size:8px">' +
@@ -2841,123 +3005,7 @@ function cetakModerasiLAMPT02() {
   document.getElementById('cetakContainer').innerHTML = html;
   setTimeout(() => { window.print(); }, 200);
 }
-
 /* ================= CETAK LAM-PT-04-01 ================= */
-/* ================= SENARAI NAMA LAM-PT-04-04 ================= */
-let senaraiNamaCache = [];
-
-function isiPilihanSenarai(id, nilai, semasa, label) {
-  const sel = document.getElementById(id);
-  sel.innerHTML = '<option value="">' + label + '</option>' +
-    nilai.map(v => '<option value="' + esc(v) + '">' + esc(v) + '</option>').join('');
-  sel.value = nilai.indexOf(semasa) !== -1 ? semasa : '';
-}
-
-function binaSenaraiNama() {
-  const tbody = document.getElementById('badanSenarai');
-  if (!tbody) return;
-  const pela = data.pelajar || [];
-  const kelasSet = Array.from(new Set(pela.map(p => String(p.kelas || '').trim()).filter(Boolean))).sort();
-  const kumSet = Array.from(new Set(pela.map(p => String(p.kumpulan || '').trim()).filter(Boolean))).sort();
-  isiPilihanSenarai('snKelas', kelasSet, document.getElementById('snKelas').value, 'Semua kelas');
-  isiPilihanSenarai('snKumpulan', kumSet, document.getElementById('snKumpulan').value, 'Semua kumpulan');
-
-  const kelas = document.getElementById('snKelas').value;
-  const kumpulan = document.getElementById('snKumpulan').value;
-  const gredPetak = {};
-  (data.keputusan || []).forEach(r => { gredPetak[String(r.angkaGiliran).trim()] = r.gred || ''; });
-  const GRED_SENARAI = ['A+', 'F'];
-  const senarai = pela
-    .filter(p => GRED_SENARAI.indexOf(gredPetak[String(p.angkaGiliran).trim()]) !== -1)
-    .filter(p => (!kelas || String(p.kelas || '').trim() === kelas) &&
-                 (!kumpulan || String(p.kumpulan || '').trim() === kumpulan))
-    .sort((a, b) => String(a.kelas || '').localeCompare(String(b.kelas || ''), 'ms') ||
-                    String(a.nama || '').localeCompare(String(b.nama || ''), 'ms'));
-  senaraiNamaCache = senarai;
-
-  tbody.innerHTML = senarai.map((p, i) =>
-    '<tr class="hover:bg-slate-50">' +
-    '<td class="px-2 py-2 text-slate-400">' + (i + 1) + '</td>' +
-    '<td class="px-2 py-2 font-medium">' + esc(p.nama) + '</td>' +
-    '<td class="px-2 py-2 font-mono text-[11px]">' + esc(p.angkaGiliran) + '</td>' +
-    '<td class="px-2 py-2 font-mono text-[11px]">' + esc(p.noKP || '—') + '</td>' +
-    '<td class="px-2 py-2">' + esc(p.kelas || '—') + '</td>' +
-    '<td class="px-2 py-2">' + esc(p.kumpulan || '—') + '</td>' +
-    '<td class="px-2 py-2 font-bold ' + (gredPetak[String(p.angkaGiliran).trim()] === 'F' ? 'text-red-600' : 'text-emerald-700') + '">' +
-      esc(gredPetak[String(p.angkaGiliran).trim()]) + '</td>' +
-    '</tr>').join('') ||
-    '<tr><td colspan="7" class="text-center py-6 text-slate-400">Tiada pelajar bergred A+ atau F.</td></tr>';
-
-  const ringkas = document.getElementById('ringkasSenarai');
-  if (ringkas) ringkas.textContent = senarai.length + ' pelajar (gred A+ / F) daripada ' + pela.length + ' pelajar' +
-    (kelas ? ' · kelas ' + kelas : '') + (kumpulan ? ' · kumpulan ' + kumpulan : '');
-}
-
-function cetakSenaraiNama() {
-  if (!senaraiNamaCache.length) { toast('Tiada pelajar untuk dicetak.', 'warn'); return; }
-  const gredPetak = {};
-  (data.keputusan || []).forEach(r => { gredPetak[String(r.angkaGiliran).trim()] = r.gred || ''; });
-  const konf = data.konfigurasi || {};
-  const kelas = document.getElementById('snKelas').value;
-  const kumpulan = document.getElementById('snKumpulan').value;
-  const keliling = 'border:1px solid #000;padding:3px 5px;';
-
-  let html = '<div style="font-family:Arial,sans-serif;color:#000;font-size:9px;padding:4mm">' +
-    '<div style="border:2px solid #000;padding:2mm 3mm;margin-bottom:3mm">' +
-    '<div style="font-weight:bold;font-size:9px">LAM-PT-04-04</div>' +
-    '<div style="text-align:center;font-weight:bold;font-size:12px;margin-top:1mm">SENARAI NAMA PELAJAR</div>' +
-    '</div>' +
-    '<table style="width:100%;border-collapse:collapse;margin-bottom:2mm;font-size:9px">' +
-    barisMaklumat('IPG KAMPUS', konf.kampus || '') +
-    barisMaklumat('PROGRAM', konf.program || '') +
-    barisMaklumat('NAMA KURSUS', konf.namaKursus || '') +
-    barisMaklumat('KOD KURSUS', konf.kodKursus || '') +
-    barisMaklumat('KELAS', kelas || 'Semua') +
-    barisMaklumat('KUMPULAN', kumpulan || 'Semua') +
-    barisMaklumat('GRED', 'A+ dan F (gagal)') +
-    barisMaklumat('BIL. PELAJAR', String(senaraiNamaCache.length)) +
-    barisMaklumat('TARIKH CETAK', new Date().toLocaleDateString('ms-MY', { day: '2-digit', month: '2-digit', year: 'numeric' })) +
-    '</table>';
-
-  html += '<table style="width:100%;border-collapse:collapse;font-size:8.5px">' +
-    '<thead><tr style="background:#e5e7eb;font-weight:bold;text-align:center">' +
-    '<th style="' + keliling + 'width:26px">Bil.</th>' +
-    '<th style="' + keliling + '">Nama Pelajar</th>' +
-    '<th style="' + keliling + '">Angka Giliran</th>' +
-    '<th style="' + keliling + '">No. KP</th>' +
-    '<th style="' + keliling + '">Kelas</th>' +
-    '<th style="' + keliling + '">Kumpulan</th>' +
-    '<th style="' + keliling + '">Gred</th>' +
-    '<th style="' + keliling + '">Tandatangan</th>' +
-    '</tr></thead><tbody>';
-
-  senaraiNamaCache.forEach((p, i) => {
-    html += '<tr>' +
-      '<td style="' + keliling + 'text-align:center">' + (i + 1) + '</td>' +
-      '<td style="' + keliling + '">' + esc(p.nama) + '</td>' +
-      '<td style="' + keliling + 'text-align:center">' + esc(p.angkaGiliran) + '</td>' +
-      '<td style="' + keliling + 'text-align:center">' + esc(p.noKP || '') + '</td>' +
-      '<td style="' + keliling + 'text-align:center">' + esc(p.kelas || '') + '</td>' +
-      '<td style="' + keliling + 'text-align:center">' + esc(p.kumpulan || '') + '</td>' +
-      '<td style="' + keliling + 'text-align:center;font-weight:bold">' + esc(gredPetak[String(p.angkaGiliran).trim()] || '') + '</td>' +
-      '<td style="' + keliling + '"></td>' +
-      '</tr>';
-  });
-  html += '</tbody></table>';
-
-  html += '<div style="display:flex;gap:8mm;margin-top:6mm;font-size:8px">' +
-    '<div style="flex:1"><div style="font-weight:bold;border-bottom:1px solid #000;padding-bottom:1mm;margin-bottom:2mm">DISEDIAKAN OLEH</div>' +
-    '<div>Tandatangan: ______________________</div><div style="margin-top:3mm">Nama: ' + esc(konf.ketuaPemeriksa || '______________________') + '</div>' +
-    '<div style="margin-top:2mm">Tarikh: ______________________</div></div>' +
-    '<div style="flex:1"><div style="font-weight:bold;border-bottom:1px solid #000;padding-bottom:1mm;margin-bottom:2mm">DISAHKAN OLEH KETUA JABATAN</div>' +
-    '<div>Tandatangan: ______________________</div><div style="margin-top:3mm">Nama: ' + esc(konf.ketuaJabatan || '______________________') + '</div>' +
-    '<div style="margin-top:2mm">Tarikh: ______________________</div></div>' +
-    '</div></div>';
-
-  document.getElementById('cetakContainer').innerHTML = html;
-  setTimeout(() => { window.print(); }, 200);
-}
-
 function cetakLAM() {
   const komp = komponenAktif();
   const kep = data.keputusan || [];
@@ -3053,10 +3101,20 @@ function tukarTab(nama) {
 
   // Tab analisis: muat data bila dibuka
   if (nama === 'rekod') binaRekodPrestasi();
-  if (nama === 'senarai') binaSenaraiNama();
-  if (nama === 'rubrik') paparStatusRubrikAI();
   if (nama === 'analisis') muatAnalisisGred();
   if (nama === 'moderasi' && !dataModerasi) janaModerasi();
+  if (nama === 'amali') { binaSenaraiAmali(); if (amaliAktif) binaPanelAmali(amaliAktif); }
+  if (nama === 'simulasi') { isiTapisKelasSim(); }
+}
+
+/** Isi dropdown kelas simulasi (kekalkan pilihan). */
+function isiTapisKelasSim() {
+  const sel = document.getElementById('simKelas');
+  if (!sel) return;
+  const semasa = sel.value;
+  const kelas = Array.from(new Set((data.pelajar || []).map(p => String(p.kelas || '').trim()).filter(Boolean))).sort();
+  sel.innerHTML = '<option value="">Semua kelas</option>' + kelas.map(k => '<option value="' + esc(k) + '">' + esc(k) + '</option>').join('');
+  sel.value = kelas.indexOf(semasa) !== -1 ? semasa : '';
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -3064,6 +3122,10 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => tukarTab(b.dataset.tab));
   document.getElementById('loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') logMasuk(); });
   document.getElementById('loginEmail').addEventListener('keydown', e => { if (e.key === 'Enter') logMasuk(); });
+  // Aksesibiliti: ESC menutup modal dinamik (senarai semak / rubrik amali)
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { tutupSemak(); tutupRubrikAmali(); }
+  });
   console.info('Sistem Pemarkahan MPU3411', VERSI_FRONTEND, MOD_DEMO ? '(mod demo)' : '');
 });
 
@@ -3071,13 +3133,11 @@ document.addEventListener('DOMContentLoaded', () => {
 let pollTimer = null;
 function mulaPoll() {
   if (pollTimer) return;
-  // 30s (dahulu 10s) dan HANYA menyegarkan paparan yang aktif.
-  // Panel pemarkahan tidak disentuh supaya nilai yang sedang ditaip tidak hilang.
   pollTimer = setInterval(() => {
     if (!sesi || document.visibilityState !== 'visible') return;
     const el = document.activeElement;
     if (el && ['INPUT', 'TEXTAREA', 'SELECT'].indexOf(el.tagName) !== -1) return;
-    if (tabAktif === 'penilai') return; // elak panel ditimpa semasa menanda
+    if (tabAktif === 'penilai' || tabAktif === 'amali') return; // elak panel ditimpa semasa menanda
     if (tabAktif !== 'koordinator' && tabAktif !== 'rekod') return;
     muatData({ senyap: true });
   }, 30000);
@@ -3088,6 +3148,775 @@ function resetDemo() {
   localStorage.removeItem(DEMO_KEY);
   location.reload();
 }
+
+/* ================================================================
+   MODUL BORANG MODERASI (LAM-PT-02) — eksport PDF / Word / Excel
+   ================================================================ */
+
+function borangModerasiTarikh() {
+  const d = new Date();
+  const hari = ('0' + d.getDate()).slice(-2);
+  const bulan = ('0' + (d.getMonth() + 1)).slice(-2);
+  return hari + '/' + bulan + '/' + d.getFullYear();
+}
+function borangModerasiKaedahLabel() {
+  if (!dataModerasi) return '';
+  return dataModerasi.kaedah === 'tertile'
+    ? 'Pecahan tiga (tertile)'
+    : 'Ikut gred (≥70 / 50–69 / <50)';
+}
+
+// Baris sampel mengikut susunan: kumpulan.tinggi → sederhana → rendah
+function borangModerasiBaris() {
+  const baris = [];
+  const kategoriMap = { tinggi: 'TINGGI', sederhana: 'SEDERHANA', rendah: 'RENDAH' };
+  ['tinggi', 'sederhana', 'rendah'].forEach((kunci) => {
+    const senarai = (dataModerasi.kumpulan && dataModerasi.kumpulan[kunci]) || [];
+    senarai.forEach((p) => {
+      baris.push({
+        bil: baris.length + 1,
+        kategori: kategoriMap[kunci],
+        nama: p.nama || '',
+        angkaGiliran: p.angkaGiliran || '',
+        kelas: p.kelas || '',
+        komponen: dataModerasi.komponen.map((k) => {
+          const v = p.komponen ? p.komponen[k.kod] : null;
+          return v === null || v === undefined || v === '' ? '' : Number(v).toFixed(1);
+        }),
+        jumlah: (p.jumlah === null || p.jumlah === undefined || p.jumlah === '') ? '' : Number(p.jumlah).toFixed(2),
+        gred: p.gred || '',
+        mata: (p.mata === null || p.mata === undefined || p.mata === '') ? '' : Number(p.mata).toFixed(2)
+      });
+    });
+  });
+  return baris;
+}
+
+function borangModerasiKepalaJadual() {
+  return [
+    'Bil.', 'Kategori', 'Nama Pelajar', 'Angka Giliran', 'Kelas',
+    ...dataModerasi.komponen.map((k) => k.kod.toUpperCase() + '\n' + k.wajaran + '%'),
+    'Jumlah', 'Gred', 'Mata'
+  ];
+}
+
+function borangModerasiTeksUlasan() {
+  const el = document.getElementById('modUlasan');
+  return el && el.value ? el.value.trim() : '';
+}
+
+function borangModerasiPDF() {
+  if (!dataModerasi) { toast('Jana sampel dahulu.', 'warn'); return; }
+  if (!window.jspdf) { toast('Pustaka PDF belum dimuatkan.', 'warn'); return; }
+  try {
+    const doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    const lebar = doc.internal.pageSize.getWidth();
+    const tinggi = doc.internal.pageSize.getHeight();
+    const kfg = dataModerasi.konfigurasi || {};
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.text('LAM-PT-02 — BORANG MODERASI PENTAKSIRAN', lebar / 2, 12, { align: 'center' });
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    let y = 18;
+    const meta = [
+      ['Kampus', kfg.kampus || ''],
+      ['Program', kfg.program || ''],
+      ['Nama Kursus', kfg.namaKursus || ''],
+      ['Kod Kursus', kfg.kodKursus || ''],
+      ['Kaedah sampel', borangModerasiKaedahLabel()],
+      ['Bil. sampel', String(dataModerasi.bilangan || 0)]
+    ];
+    meta.forEach((m) => {
+      doc.text(m[0] + ' : ' + m[1], 14, y);
+      y += 4.5;
+    });
+
+    const ulasanTeks = borangModerasiTeksUlasan();
+    const lebarBalut = lebar - 28 - 30;
+    const barisUlasan = ulasanTeks ? doc.splitTextToSize(ulasanTeks, lebarBalut).slice(0, 2) : [''];
+    doc.text('Ulasan moderator : ' + barisUlasan[0], 14, y);
+    if (barisUlasan[1]) { y += 4.5; doc.text(barisUlasan[1], 14 + 30, y); }
+    y += 4.5;
+
+    doc.text('Tarikh cetak : ' + borangModerasiTarikh(), 14, y);
+    y += 5;
+
+    doc.autoTable({
+      startY: y,
+      head: [borangModerasiKepalaJadual()],
+      body: borangModerasiBaris().map((b) => [
+        b.bil, b.kategori, b.nama, b.angkaGiliran, b.kelas,
+        ...b.komponen, b.jumlah, b.gred, b.mata
+      ]),
+      theme: 'grid',
+      styles: { lineColor: [0, 0, 0], textColor: [0, 0, 0], fontSize: 7 },
+      headStyles: { fillColor: [232, 238, 247], textColor: [0, 0, 0] },
+      margin: { left: 14, right: 14 }
+    });
+
+    let akhir = doc.lastAutoTable ? doc.lastAutoTable.finalY : y;
+    if (akhir + 42 > tinggi) { doc.addPage(); akhir = 12; }
+    const kotakY = akhir + 8;
+    const kotakH = 34;
+    const x1 = 14, x2 = 160, kotakW = 130;
+    doc.setDrawColor(0, 0, 0);
+    doc.rect(x1, kotakY, kotakW, kotakH);
+    doc.rect(x2, kotakY, kotakW, kotakH);
+
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'bold');
+    doc.text('DISEDIAKAN OLEH KETUA PEMERIKSA', x1 + 3, kotakY + 5);
+    doc.text('DISAHKAN OLEH MODERATOR / KETUA JABATAN', x2 + 3, kotakY + 5);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.text('Nama : ' + (kfg.ketuaPemeriksa || '____________________'), x1 + 3, kotakY + 11);
+    doc.text('Nama : ' + (kfg.ketuaJabatan || '____________________'), x2 + 3, kotakY + 11);
+    doc.text('Tandatangan :', x1 + 3, kotakY + 20);
+    doc.line(x1 + 30, kotakY + 20, x1 + 110, kotakY + 20);
+    doc.text('Tandatangan :', x2 + 3, kotakY + 20);
+    doc.line(x2 + 30, kotakY + 20, x2 + 110, kotakY + 20);
+    doc.text('Tarikh :', x1 + 3, kotakY + 28);
+    doc.line(x1 + 30, kotakY + 28, x1 + 110, kotakY + 28);
+    doc.text('Tarikh :', x2 + 3, kotakY + 28);
+    doc.line(x2 + 30, kotakY + 28, x2 + 110, kotakY + 28);
+
+    doc.save('LAM-PT-02_Moderasi_' + new Date().toISOString().slice(0, 10) + '.pdf');
+    toast('PDF berjaya disimpan.');
+  } catch (e) {
+    console.error(e);
+    toast('Ralat menjana PDF: ' + e.message, 'error');
+  }
+}
+
+function borangModerasiWord() {
+  if (!dataModerasi) { toast('Jana sampel dahulu.', 'warn'); return; }
+  try {
+    const kfg = dataModerasi.konfigurasi || {};
+    const ulasan = borangModerasiTeksUlasan();
+    const kepala = borangModerasiKepalaJadual();
+    const baris = borangModerasiBaris();
+
+    const thKepala = kepala.map((h) =>
+      '<th style="border:1px solid #000;background:#e8eef7;padding:3px 4px;font-size:8pt;">' + esc(String(h).replace(/\n/g, '<br>')) + '</th>'
+    ).join('');
+    const trBaris = baris.map((b) =>
+      '<tr>' + [b.bil, b.kategori, b.nama, b.angkaGiliran, b.kelas, ...b.komponen, b.jumlah, b.gred, b.mata]
+        .map((c) => '<td style="border:1px solid #000;padding:3px 4px;font-size:8pt;">' + esc(c) + '</td>')
+        .join('') + '</tr>'
+    ).join('');
+
+    const html =
+      '<html><head><meta charset="utf-8"><title>LAM-PT-02 Borang Moderasi Pentaksiran</title>' +
+      '<style>' +
+      '@page { size: 29.7cm 21cm landscape; margin: 1.2cm; }' +
+      'body { font-family: Arial, sans-serif; font-size: 10pt; color: #000; }' +
+      'h1 { font-size: 12pt; text-align: center; margin: 0 0 10px 0; }' +
+      'table { border-collapse: collapse; width: 100%; }' +
+      '.meta td { padding: 1px 0; font-size: 8.5pt; border: none; }' +
+      '.kotak-ulasan { border: 1px solid #000; padding: 6px 8px; font-size: 9pt; margin: 8px 0; }' +
+      '.ttd { width: 100%; margin-top: 12px; }' +
+      '.ttd td { border: 1px solid #000; padding: 8px; width: 50%; vertical-align: top; font-size: 9pt; }' +
+      '.garis { display: inline-block; width: 220px; border-bottom: 1px solid #000; }' +
+      '</style></head><body>' +
+      '<h1>LAM-PT-02 — BORANG MODERASI PENTAKSIRAN</h1>' +
+      '<table class="meta">' +
+      '<tr><td>Kampus :</td><td>' + esc(kfg.kampus || '') + '</td><td>Kod Kursus :</td><td>' + esc(kfg.kodKursus || '') + '</td></tr>' +
+      '<tr><td>Program :</td><td>' + esc(kfg.program || '') + '</td><td>Kaedah sampel :</td><td>' + esc(borangModerasiKaedahLabel()) + '</td></tr>' +
+      '<tr><td>Nama Kursus :</td><td>' + esc(kfg.namaKursus || '') + '</td><td>Bil. sampel :</td><td>' + esc(dataModerasi.bilangan || 0) + '</td></tr>' +
+      '<tr><td>Tarikh cetak :</td><td>' + esc(borangModerasiTarikh()) + '</td><td></td><td></td></tr>' +
+      '</table>' +
+      '<div class="kotak-ulasan"><b>Ulasan moderator :</b> ' + esc(ulasan || '-') + '</div>' +
+      '<table>' +
+      '<thead><tr>' + thKepala + '</tr></thead>' +
+      '<tbody>' + trBaris + '</tbody>' +
+      '</table>' +
+      '<table class="ttd"><tr>' +
+      '<td><b>DISEDIAKAN OLEH KETUA PEMERIKSA</b><br><br>' +
+      'Tandatangan : <span class="garis">&nbsp;</span><br><br>' +
+      'Nama : ' + esc(kfg.ketuaPemeriksa || '____________________') + '<br><br>' +
+      'Tarikh : <span class="garis">&nbsp;</span></td>' +
+      '<td><b>DISAHKAN OLEH MODERATOR / KETUA JABATAN</b><br><br>' +
+      'Tandatangan : <span class="garis">&nbsp;</span><br><br>' +
+      'Nama : ' + esc(kfg.ketuaJabatan || '____________________') + '<br><br>' +
+      'Tarikh : <span class="garis">&nbsp;</span></td>' +
+      '</tr></table>' +
+      '</body></html>';
+
+    const blob = new Blob(['\ufeff' + html], { type: 'application/msword' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'LAM-PT-02_Moderasi_' + new Date().toISOString().slice(0, 10) + '.doc';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 1000);
+    toast('Fail Word berjaya dimuat turun.');
+  } catch (e) {
+    console.error(e);
+    toast('Ralat menjana Word: ' + e.message, 'error');
+  }
+}
+
+function borangModerasiXlsx() {
+  if (!dataModerasi) { toast('Jana sampel dahulu.', 'warn'); return; }
+  if (typeof XLSX === 'undefined') { toast('Pustaka Excel belum dimuatkan.', 'warn'); return; }
+  try {
+    const kfg = dataModerasi.konfigurasi || {};
+    const baris = borangModerasiBaris();
+    const kodKomponen = dataModerasi.komponen.map((k) => k.kod.toUpperCase());
+    const aoa = [];
+    aoa.push(['LAM-PT-02 — BORANG MODERASI PENTAKSIRAN']);
+    aoa.push(['Kampus', kfg.kampus || '']);
+    aoa.push(['Program', kfg.program || '']);
+    aoa.push(['Nama Kursus', kfg.namaKursus || '', '', '', 'Kod Kursus', kfg.kodKursus || '']);
+    aoa.push(['Kaedah sampel', borangModerasiKaedahLabel(), '', '', 'Bil. sampel', dataModerasi.bilangan || 0]);
+    aoa.push(['Tarikh cetak', borangModerasiTarikh()]);
+    aoa.push([]);
+    aoa.push(['Bil.', 'Kategori', 'Angka Giliran', 'Nama', 'Kelas', ...kodKomponen, 'Jumlah', 'Gred', 'Mata']);
+    baris.forEach((b) => {
+      aoa.push([b.bil, b.kategori, b.angkaGiliran, b.nama, b.kelas, ...b.komponen, b.jumlah, b.gred, b.mata]);
+    });
+    aoa.push([]);
+    aoa.push(['Ulasan moderator', borangModerasiTeksUlasan()]);
+
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    const bilKomponen = kodKomponen.length;
+    const lebarKol = [
+      { wch: 5 }, { wch: 11 }, { wch: 12 }, { wch: 28 }, { wch: 8 },
+      ...kodKomponen.map(() => ({ wch: 9 })),
+      { wch: 9 }, { wch: 6 }, { wch: 8 }
+    ];
+    ws['!cols'] = lebarKol;
+    ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 7 + bilKomponen } }];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'LAM-PT-02');
+    XLSX.writeFile(wb, 'LAM-PT-02_Moderasi_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+    toast('Fail Excel berjaya disimpan.');
+  } catch (e) {
+    console.error(e);
+    toast('Ralat menjana Excel: ' + e.message, 'error');
+  }
+}
+/* ================================================================
+   MODUL SIMULASI SASARAN SP (gaya iTEMS) — MPU3411
+   ================================================================ */
+
+function simPopulasiSD(v) {
+  if (!v || !v.length) return 0;
+  var n = v.length;
+  if (n < 1) return 0;
+  var mean = 0, i, x;
+  for (i = 0; i < n; i++) { x = Number(v[i]); if (!isFinite(x)) x = 0; mean += x; }
+  mean /= n;
+  var sum = 0;
+  for (i = 0; i < n; i++) { x = Number(v[i]); if (!isFinite(x)) x = 0; var d = x - mean; sum += d * d; }
+  return Math.sqrt(sum / n);
+}
+
+function jalankanSimSasaran() {
+  var elSasaran = document.getElementById('simTargetSP');
+  var elDelta = document.getElementById('simMaxDelta');
+  var elMod = document.getElementById('simGradeMode');
+  var elKelas = document.getElementById('simKelas');
+  var btnTerap = document.getElementById('btnSimTerap');
+  var panel = document.getElementById('panelSimulasi');
+  if (!elSasaran || !elDelta || !elMod) { toast('Elemen simulasi sasaran tidak dijumpai.', 'error'); return; }
+
+  var sasaran = Number(elSasaran.value);
+  var maxDelta = Number(elDelta.value);
+  var mod = elMod.value || 'strict';
+  var kelas = elKelas ? elKelas.value : '';
+
+  if (isNaN(sasaran) || sasaran < 0) { toast('Sasaran SP mesti nombor >= 0.', 'warn'); return; }
+  if (isNaN(maxDelta) || maxDelta <= 0) { toast('Had Maks Delta mesti nombor > 0.', 'warn'); return; }
+
+  // Pelajar sasaran: kelas sepadan (jika ditapis) + ada sekurang-kurangnya satu markah komponen.
+  var kelasMap = {};
+  (data.pelajar || []).forEach(function (p) {
+    if (p && p.angkaGiliran !== undefined && p.angkaGiliran !== null) kelasMap[p.angkaGiliran] = p.kelas || '';
+  });
+  function kelasOf(k) { return k.kelas || kelasMap[k.angkaGiliran] || ''; }
+
+  var senarai = (data.keputusan || []).filter(function (k) {
+    if (kelas && kelasOf(k) !== kelas) return false;
+    var ada = false;
+    if (k.komponen) {
+      Object.keys(k.komponen).some(function (c) {
+        var m = k.komponen[c] && k.komponen[c].markah;
+        if (m !== null && m !== undefined) { ada = true; return true; }
+        return false;
+      });
+    }
+    return ada;
+  });
+
+  if (senarai.length < 2) {
+    toast('Perlu sekurang-kurangnya 2 pelajar dengan markah (kelas: ' + (kelas || 'semua') + ') untuk simulasi sasaran.', 'warn');
+    if (btnTerap) btnTerap.classList.add('hidden');
+    return;
+  }
+
+  var asal = senarai.map(function (k) {
+    var j = Number(k.jumlah);
+    return isFinite(j) ? j : 0;
+  });
+  var mean = asal.reduce(function (a, b) { return a + b; }, 0) / asal.length;
+  var spAsal = simPopulasiSD(asal);
+
+  // Arah: +1 lebarkan (menjauhi min), -1 sempitkan (menuju min), 0 tiada perubahan.
+  var arah = sasaran > spAsal ? 1 : (sasaran < spAsal ? -1 : 0);
+  var fIdeal = arah === 0 ? 1 : (spAsal > 0 ? sasaran / spAsal : 1);
+  var scale = fIdeal;
+
+  // Had delta: maksimum perubahan jarak dari min.
+  var maxJarak = 0;
+  asal.forEach(function (x) { maxJarak = Math.max(maxJarak, Math.abs(x - mean)); });
+  var hadDipotong = false;
+  if (arah !== 0 && maxJarak > 0) {
+    var fHad = arah > 0 ? 1 + maxDelta / maxJarak : 1 - maxDelta / maxJarak;
+    scale = arah > 0 ? Math.min(scale, fHad) : Math.max(scale, fHad);
+    if (scale < 0) scale = 0;
+    hadDipotong = Math.abs(scale - fIdeal) > 1e-9;
+  }
+
+  // Band gred (A+ sampai 100, F dari 0).
+  var BAND = [
+    { g: 'A+', min: 90, max: 100 },
+    { g: 'A',  min: 80, max: 89.999 },
+    { g: 'A-', min: 75, max: 79.999 },
+    { g: 'B+', min: 70, max: 74.999 },
+    { g: 'B',  min: 65, max: 69.999 },
+    { g: 'B-', min: 60, max: 64.999 },
+    { g: 'C+', min: 55, max: 59.999 },
+    { g: 'C',  min: 50, max: 54.999 },
+    { g: 'C-', min: 40, max: 49.999 },
+    { g: 'D+', min: 30, max: 39.999 },
+    { g: 'D',  min: 20, max: 29.999 },
+    { g: 'F',  min: 0,  max: 19.999 }
+  ];
+  function bandOf(m) {
+    for (var bi = 0; bi < BAND.length; bi++) {
+      if (m >= BAND[bi].min && m <= BAND[bi].max) return BAND[bi];
+    }
+    return m > 100 ? BAND[0] : BAND[BAND.length - 1];
+  }
+
+  var hasil = [];
+  senarai.forEach(function (k, i) {
+    var orig = asal[i];
+    var gredAsal = k.gred || (typeof gredDemo === 'function' ? gredDemo(orig).gred : '');
+    var band = bandOf(orig);
+
+    var target = mean + (orig - mean) * scale;
+    if (target < 0) target = 0;
+    if (target > 100) target = 100;
+    var targetRaw = target;
+
+    if (mod === 'strict') {
+      // Kekang dalam band gred asal supaya gred kekal.
+      var bMin = band.g === 'F' ? 0 : band.min;
+      var bMax = band.g === 'A+' ? 100 : band.max;
+      if (target < bMin) target = bMin;
+      if (target > bMax) target = bMax;
+      target = Math.round(target * 10) / 10;
+      var gSmt = typeof gredDemo === 'function' ? gredDemo(target).gred : '';
+      if (gSmt !== band.g) {
+        target = targetRaw > orig ? Math.floor(bMax * 10) / 10 : Math.ceil(bMin * 10) / 10;
+        if (band.g === 'A+') target = Math.min(target, 100);
+        if (band.g === 'F') target = Math.max(target, 0);
+        target = Math.round(target * 10) / 10;
+      }
+    } else {
+      target = Math.round(target * 10) / 10;
+    }
+
+    var newGred = typeof gredDemo === 'function' ? gredDemo(target).gred : '';
+    var delta = Math.round((target - orig) * 10) / 10;
+    hasil.push({
+      angkaGiliran: k.angkaGiliran,
+      nama: k.nama || '(tiada nama)',
+      kelas: kelasOf(k),
+      orig: orig,
+      target: target,
+      delta: delta,
+      origGred: gredAsal,
+      newGred: newGred,
+      statusGred: newGred === gredAsal ? 'Sama' : 'Berubah'
+    });
+  });
+
+  var targets = hasil.map(function (r) { return r.target; });
+  var spHasil = simPopulasiSD(targets);
+  var bilBerubah = hasil.filter(function (r) { return r.statusGred === 'Berubah'; }).length;
+  var spTercapai = arah === 0 || Math.abs(spHasil - sasaran) <= 0.005;
+
+  // ===== Papar kad keputusan (prepend) =====
+  var h = '';
+  h += '<div class="card p-4">';
+  h += '<div class="flex items-center justify-between mb-2">';
+  h += '<h3 class="font-bold text-sm">🎯 Simulasi Sasaran SP <span class="text-[10px] font-normal text-slate-400">(' + (kelas ? 'Kelas ' + esc(kelas) : 'Semua kelas') + ')</span></h3>';
+  h += '<span class="text-[9px] font-bold uppercase px-2 py-0.5 rounded ' + (mod === 'strict' ? 'bg-indigo-50 text-indigo-700' : 'bg-fuchsia-50 text-fuchsia-700') + '">' + (mod === 'strict' ? 'Fasa 1: Gred kekal' : 'Fasa 2: Gred bebas') + '</span>';
+  h += '</div>';
+  h += '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">';
+  h += '<div class="rounded-lg bg-slate-50 border border-slate-100 px-3 py-2"><p class="text-[9px] font-bold uppercase text-slate-400">SP Asal</p><p class="font-bold text-sm">' + spAsal.toFixed(2) + '</p></div>';
+  h += '<div class="rounded-lg bg-slate-50 border border-slate-100 px-3 py-2"><p class="text-[9px] font-bold uppercase text-slate-400">SP Hasil</p><p class="font-bold text-sm ' + (spTercapai ? 'text-teal-700' : 'text-amber-700') + '">' + spHasil.toFixed(2) + '</p></div>';
+  h += '<div class="rounded-lg bg-slate-50 border border-slate-100 px-3 py-2"><p class="text-[9px] font-bold uppercase text-slate-400">Bil. Pelajar</p><p class="font-bold text-sm">' + hasil.length + '</p></div>';
+  h += '<div class="rounded-lg bg-slate-50 border border-slate-100 px-3 py-2"><p class="text-[9px] font-bold uppercase text-slate-400">Perubahan Gred</p><p class="font-bold text-sm ' + (bilBerubah ? 'text-amber-700' : 'text-slate-600') + '">' + bilBerubah + '</p></div>';
+  h += '</div>';
+  h += '<div class="overflow-x-auto"><table class="w-full text-[11px]"><thead><tr>';
+  h += '<th class="text-left text-[9px] font-bold uppercase text-slate-400 px-2 py-1.5 border-b border-slate-200">Bil</th>';
+  h += '<th class="text-left text-[9px] font-bold uppercase text-slate-400 px-2 py-1.5 border-b border-slate-200">Nama</th>';
+  h += '<th class="text-left text-[9px] font-bold uppercase text-slate-400 px-2 py-1.5 border-b border-slate-200">Kelas</th>';
+  h += '<th class="text-right text-[9px] font-bold uppercase text-slate-400 px-2 py-1.5 border-b border-slate-200">Asal %</th>';
+  h += '<th class="text-right text-[9px] font-bold uppercase text-slate-400 px-2 py-1.5 border-b border-slate-200">Sasaran %</th>';
+  h += '<th class="text-right text-[9px] font-bold uppercase text-slate-400 px-2 py-1.5 border-b border-slate-200">Delta</th>';
+  h += '<th class="text-center text-[9px] font-bold uppercase text-slate-400 px-2 py-1.5 border-b border-slate-200">Gred Asal</th>';
+  h += '<th class="text-center text-[9px] font-bold uppercase text-slate-400 px-2 py-1.5 border-b border-slate-200">Gred Baharu</th>';
+  h += '<th class="text-center text-[9px] font-bold uppercase text-slate-400 px-2 py-1.5 border-b border-slate-200">Status</th>';
+  h += '</tr></thead><tbody>';
+  hasil.forEach(function (r, idx) {
+    var berubah = r.statusGred === 'Berubah';
+    h += '<tr class="' + (berubah ? 'bg-amber-50' : '') + ' border-b border-slate-100">';
+    h += '<td class="px-2 py-1.5 text-slate-400 font-mono">' + (idx + 1) + '</td>';
+    h += '<td class="px-2 py-1.5 font-bold">' + esc(r.nama) + '</td>';
+    h += '<td class="px-2 py-1.5 text-slate-500">' + esc(r.kelas || '—') + '</td>';
+    h += '<td class="px-2 py-1.5 text-right font-mono">' + r.orig.toFixed(1) + '</td>';
+    h += '<td class="px-2 py-1.5 text-right font-mono font-bold ' + (r.delta !== 0 ? 'text-teal-700' : 'text-slate-400') + '">' + r.target.toFixed(1) + '</td>';
+    h += '<td class="px-2 py-1.5 text-right font-mono ' + (r.delta > 0 ? 'text-teal-700' : r.delta < 0 ? 'text-red-600' : 'text-slate-400') + '">' + (r.delta > 0 ? '+' : '') + r.delta.toFixed(1) + '</td>';
+    h += '<td class="px-2 py-1.5 text-center font-bold text-slate-500">' + esc(r.origGred || '—') + '</td>';
+    h += '<td class="px-2 py-1.5 text-center font-bold ' + (berubah ? 'text-amber-700' : 'text-slate-700') + '">' + esc(r.newGred || '—') + '</td>';
+    h += '<td class="px-2 py-1.5 text-center"><span class="text-[9px] font-bold px-1.5 py-0.5 rounded ' + (berubah ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-400') + '">' + (berubah ? 'Berubah' : 'Sama') + '</span></td>';
+    h += '</tr>';
+  });
+  h += '</tbody></table></div>';
+  h += '<div class="mt-3 space-y-1">';
+  h += '<p class="text-[10px] text-slate-500 leading-snug"><b>Nota kaedah:</b> SP gaya iTEMS = sisihan piawai populasi (÷N) atas markah 100%. Markah dilebarkan/sempitkan linear menjauhi/menuju min (f = sasaran ÷ SP asal' + (hadDipotong ? ', dipotong oleh Had Maks Delta' : '') + '), dikekang 0–100 dan dibundar 1 titik perpuluhan.' + (mod === 'strict' ? ' Mod <b>gred kekal</b>: setiap sasaran dikekang dalam band gred asal dan disnap ke sempadan band jika bundar melintasi gred.' : ' Mod <b>gred bebas</b>: markah dibenarkan melintasi sempadan gred.') + '</p>';
+  if (arah === 0) {
+    h += '<p class="text-[11px] text-slate-500">SP asal sudah menyamai sasaran — tiada perubahan dikenakan pada markah.</p>';
+  } else if (!spTercapai) {
+    h += '<p class="text-[11px] text-amber-700 font-bold">⚠️ Sasaran SP ' + sasaran.toFixed(2) + ' tidak dicapai penuh (hasil: ' + spHasil.toFixed(2) + ') kerana Had Maks Delta' + (mod === 'strict' ? ' / kekangan band gred' : '') + '. Kurangkan had delta atau gunakan mod gred bebas untuk menghampiri sasaran.</p>';
+  } else {
+    h += '<p class="text-[11px] text-teal-700">✓ Sasaran SP dicapai (arah ' + (arah > 0 ? 'lebarkan' : 'sempitkan') + ').</p>';
+  }
+  h += '</div>';
+  h += '</div>';
+
+  if (panel) {
+    if (panel.children.length === 1 && panel.firstElementChild && panel.firstElementChild.textContent.indexOf('Belum ada simulasi') !== -1) {
+      panel.innerHTML = '';
+    }
+    panel.insertAdjacentHTML('afterbegin', h);
+  }
+
+  // Simpan hasil untuk terapkan + kawal butang.
+  window._simSasaranData = hasil;
+  if (btnTerap) {
+    if (arah !== 0 && hasil.length) btnTerap.classList.remove('hidden');
+    else btnTerap.classList.add('hidden');
+  }
+
+  var msg = 'Simulasi sasaran: SP ' + spAsal.toFixed(2) + ' → ' + spHasil.toFixed(2) + ' (' + hasil.length + ' pelajar, ' + bilBerubah + ' gred berubah).';
+  if (arah === 0) msg += ' SP sudah pada sasaran; tiada perubahan.';
+  else if (spTercapai) msg += ' Sasaran dicapai.' + (mod === 'strict' ? ' Mod gred kekal.' : ' Mod gred bebas.');
+  else msg += ' Sasaran TIDAK dicapai penuh kerana had delta' + (mod === 'strict' ? ' / band gred' : '') + '.';
+  toast(msg, spTercapai ? 'ok' : 'warn');
+}
+
+function terapkanSimSasaran() {
+  var senarai = window._simSasaranData || [];
+  if (!senarai.length) {
+    toast('Tiada hasil simulasi untuk diterapkan. Jalankan simulasi sasaran dahulu.', 'warn');
+    return;
+  }
+  if (!confirm('Terapkan hasil simulasi ke Google Sheet untuk ' + senarai.length + ' pelajar?\n\nSemua markah komponen pelajar terlibat (semua penilai) akan DISKALA mengikut kadar yang sama. Tindakan ini tidak boleh dikembalikan.')) {
+    return;
+  }
+  var btn = document.getElementById('btnSimTerap');
+  var teksAsal = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Mengemaskini…'; }
+  var pulih = function () {
+    if (btn) { btn.disabled = false; btn.textContent = teksAsal || 'Terapkan hasil ke sheet'; }
+  };
+  try {
+    var payload = {
+      action: 'terapkanSimulasi',
+      senarai: senarai.map(function (r) {
+        return { angkaGiliran: r.angkaGiliran, newTotal: r.target };
+      })
+    };
+    Promise.resolve(panggil(payload))
+      .then(function (res) {
+        if (res && res.status === 'success') {
+          toast('Berjaya diterapkan (' + (res.updatedCount || 0) + ' pelajar).', 'ok');
+          if (btn) btn.classList.add('hidden');
+          window._simSasaranData = [];
+          if (typeof muatData === 'function') muatData();
+        } else {
+          toast(((res && res.message) || 'Backend menolak permintaan.') + ' (Semak: action terapkanSimulasi mungkin belum wujud di Apps Script.)', 'error');
+        }
+      })
+      .catch(function (e) {
+        toast('Ralat jaringan semasa terapkan: ' + ((e && e.message) || e), 'error');
+      })
+      .then(pulih, pulih);
+  } catch (err) {
+    pulih();
+    toast('Ralat semasa terapkan: ' + ((err && err.message) || err), 'error');
+  }
+}
+/* ===== Oil Motion kit (agent skill oil-motion-effect) ===== */
+(function () {
+  'use strict';
+  if (window.__OIL_MOTION__) return;
+  window.__OIL_MOTION__ = true;
+
+  var mqKurang = window.matchMedia
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
+  function redus() { return !!(mqKurang && mqKurang.matches); }
+
+  var CSS = [
+    ':root{--oil-out:cubic-bezier(.22,1,.36,1);--oil-in:cubic-bezier(.55,0,1,.45)}',
+    '.oil-enter{animation:oil-rise 380ms var(--oil-out) both;animation-delay:calc(var(--oil-i,0)*55ms)}',
+    '@keyframes oil-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}',
+    '.oil-panel-enter{animation:oil-rise-soft 320ms var(--oil-out) both}',
+    '@keyframes oil-rise-soft{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}',
+    '@media (prefers-reduced-motion: no-preference){' +
+      'button:not(:disabled):active{animation:oil-press 160ms var(--oil-out)}' +
+    '}',
+    '@keyframes oil-press{from{scale:.97}to{scale:1}}',
+    '.oil-skel{position:relative;overflow:hidden}',
+    '.oil-skel::after{content:"";position:absolute;inset:0;pointer-events:none;transform:translateX(-100%);' +
+      'background:linear-gradient(100deg,transparent 32%,rgba(20,184,166,.10) 50%,transparent 68%);' +
+      'animation:oil-shimmer 1.5s ease-in-out infinite}',
+    '@keyframes oil-shimmer{to{transform:translateX(100%)}}',
+    '.oil-toast{animation:oil-toast-in 260ms var(--oil-out) both,oil-toast-out 300ms var(--oil-in) 3.85s forwards}',
+    '@keyframes oil-toast-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}',
+    '@keyframes oil-toast-out{to{opacity:0;transform:translateY(-6px) scale(.98)}}',
+    '.progress-thin>div{transition:width .6s var(--oil-out);animation:oil-fill .7s var(--oil-out)}',
+    '@keyframes oil-fill{from{width:0}}',
+    '.oil-flash{animation:oil-flash 900ms var(--oil-out) both}',
+    '@keyframes oil-flash{0%{background-color:rgba(20,184,166,.20)}100%{background-color:rgba(20,184,166,0)}}',
+    '.oil-modal{animation:oil-fade 220ms var(--oil-out) both}',
+    '.oil-modal>div:first-child{animation:oil-pop 280ms var(--oil-out) both}',
+    '@keyframes oil-fade{from{opacity:0}}',
+    '@keyframes oil-pop{from{opacity:0;transform:scale(.96) translateY(6px)}to{opacity:1;transform:none}}',
+    '.oil-modal-out{animation:oil-fade-out 180ms var(--oil-in) forwards!important}',
+    '.oil-modal-out>div:first-child{animation:oil-pop-out 180ms var(--oil-in) forwards!important}',
+    '@keyframes oil-fade-out{to{opacity:0}}',
+    '@keyframes oil-pop-out{to{opacity:0;transform:scale(.96) translateY(4px)}}',
+    '@media (prefers-reduced-motion: reduce){' +
+      '.oil-enter,.oil-panel-enter,.oil-toast,.oil-modal,.oil-modal>div:first-child,' +
+      '.oil-skel::after,.oil-flash,.progress-thin>div,button:not(:disabled):active,' +
+      '.oil-modal-out,.oil-modal-out>div:first-child{animation:none!important}' +
+      '.oil-enter,.oil-panel-enter,.oil-toast,.oil-modal,.oil-modal>div:first-child{opacity:1;transform:none}' +
+      'button:not(:disabled):active{scale:none}' +
+      '.oil-skel::after{display:none}' +
+    '}'
+  ].join('\n');
+
+  function suntikCss() {
+    if (document.getElementById('oil-motion-style')) return;
+    var s = document.createElement('style');
+    s.id = 'oil-motion-style';
+    s.textContent = CSS;
+    document.head.appendChild(s);
+  }
+
+  function oilReveal(sasaran, indeks) {
+    if (redus() || !sasaran) return;
+    var senarai;
+    if (typeof sasaran === 'string') senarai = document.querySelectorAll(sasaran);
+    else if (sasaran.nodeType === 1) senarai = [sasaran];
+    else senarai = sasaran;
+    var i = typeof indeks === 'number' ? Math.max(0, indeks) : 0;
+    for (var k = 0; k < senarai.length; k++) {
+      var el = senarai[k];
+      if (!el || el.nodeType !== 1 || el.classList.contains('oil-enter')) continue;
+      el.classList.add('oil-enter');
+      el.style.setProperty('--oil-i', String(Math.min(i, 7)));
+      i++;
+      el.addEventListener('animationend', function cuci(e) {
+        if (e.target !== el || e.animationName !== 'oil-rise') return;
+        el.removeEventListener('animationend', cuci);
+        el.classList.remove('oil-enter');
+        el.style.removeProperty('--oil-i');
+      });
+    }
+  }
+
+  function oilFlashRow(el) {
+    if (!el || el.nodeType !== 1) return;
+    el.classList.remove('oil-flash');
+    if (redus()) return;
+    void el.offsetWidth;
+    el.classList.add('oil-flash');
+    el.addEventListener('animationend', function cuci(e) {
+      if (e.target !== el || e.animationName !== 'oil-flash') return;
+      el.removeEventListener('animationend', cuci);
+      el.classList.remove('oil-flash');
+    });
+  }
+
+  var pemegangCount = new WeakMap();
+  function oilCountUp(el, target, decimals) {
+    if (!el || el.nodeType !== 1) return;
+    var tgt = Number(target);
+    if (!isFinite(tgt)) tgt = 0;
+    var dp = Number(decimals);
+    if (!isFinite(dp) || dp < 0) dp = 0;
+    el.style.fontVariantNumeric = 'tabular-nums';
+    var hLama = pemegangCount.get(el);
+    if (hLama) cancelAnimationFrame(hLama);
+    function fmt(v) {
+      var s = Math.abs(v).toFixed(dp);
+      var bahagian = s.split('.');
+      bahagian[0] = bahagian[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return (v < 0 ? '-' : '') + bahagian.join('.');
+    }
+    if (redus()) { el.textContent = fmt(tgt); return; }
+    var teksLama = parseFloat(String(el.textContent || '').replace(/[^\d.\-]/g, ''));
+    var dari = isFinite(teksLama) ? teksLama : 0;
+    if (dari === 0 && Math.abs(tgt) >= 100) dari = tgt * 0.82;
+    var mula = performance.now(), tempoh = 480;
+    function langkah(now) {
+      var k = Math.min(1, (now - mula) / tempoh);
+      var e = 1 - Math.pow(1 - k, 3);
+      el.textContent = fmt(dari + (tgt - dari) * e);
+      if (k < 1) pemegangCount.set(el, requestAnimationFrame(langkah));
+      else pemegangCount.delete(el);
+    }
+    pemegangCount.set(el, requestAnimationFrame(langkah));
+  }
+
+  var ID_PANEL = ['panelMarkah', 'panelAmali', 'panelAnalisis', 'panelSimulasi', 'badanKoor'];
+  var RE_MUAT = /^(Memuat|Mengira|Memilih|Menjalankan|Memproses|Mengesahkan)/;
+  var tertangguh = false;
+
+  function prosesPanel() {
+    tertangguh = false;
+    for (var i = 0; i < ID_PANEL.length; i++) {
+      var bekas = document.getElementById(ID_PANEL[i]);
+      if (!bekas) continue;
+      var sedangMuat = RE_MUAT.test((bekas.textContent || '').trim());
+      var kad = bekas.querySelectorAll('.card');
+      for (var j = 0; j < kad.length; j++) {
+        var el = kad[j];
+        if (sedangMuat) el.classList.add('oil-skel');
+        else el.classList.remove('oil-skel');
+        if (!el.classList.contains('oil-enter')) oilReveal(el, j);
+      }
+    }
+  }
+
+  function sediaObserverPanel() {
+    if (typeof MutationObserver === 'undefined') return;
+    var obs = new MutationObserver(function () {
+      if (tertangguh) return;
+      tertangguh = true;
+      requestAnimationFrame(prosesPanel);
+    });
+    ID_PANEL.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) obs.observe(el, { childList: true });
+    });
+  }
+
+  function sediaObserverToast() {
+    var bekas = document.getElementById('toast');
+    if (!bekas || typeof MutationObserver === 'undefined') return;
+    new MutationObserver(function (muts) {
+      if (redus()) return;
+      muts.forEach(function (m) {
+        m.addedNodes.forEach(function (n) {
+          if (n.nodeType === 1) n.classList.add('oil-toast');
+        });
+      });
+    }).observe(bekas, { childList: true });
+  }
+
+  var RE_ID_MODAL = /^(modalSemak|modalRubrikAmali)$/;
+  function sediaObserverModal() {
+    if (typeof MutationObserver === 'undefined') return;
+    new MutationObserver(function (muts) {
+      muts.forEach(function (m) {
+        m.addedNodes.forEach(function (n) {
+          if (n.nodeType === 1 && RE_ID_MODAL.test(n.id || '')) n.classList.add('oil-modal');
+        });
+      });
+    }).observe(document.body, { childList: true });
+  }
+
+  var pernahSorok = new WeakSet();
+  function sediaObserverTab() {
+    if (typeof MutationObserver === 'undefined') return;
+    document.querySelectorAll('.tab-panel.hidden').forEach(function (p) { pernahSorok.add(p); });
+    new MutationObserver(function (muts) {
+      muts.forEach(function (m) {
+        var el = m.target;
+        if (!el.classList || !el.classList.contains('tab-panel')) return;
+        if (el.classList.contains('hidden')) { pernahSorok.add(el); return; }
+        if (pernahSorok.delete(el) && !redus()) {
+          el.classList.remove('oil-panel-enter');
+          void el.offsetWidth;
+          el.classList.add('oil-panel-enter');
+        }
+      });
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
+  }
+
+  var removeAsal = null;
+  function keluarModal(el) {
+    el.dataset.oilOut = '1';
+    el.style.pointerEvents = 'none';
+    function tamat() {
+      el.removeEventListener('animationend', tamat);
+      if (removeAsal) removeAsal.call(el);
+    }
+    if (redus()) { tamat(); return; }
+    el.classList.add('oil-modal-out');
+    el.addEventListener('animationend', function (e) {
+      if (e.target === el && e.animationName === 'oil-fade-out') tamat();
+    });
+    setTimeout(tamat, 300);
+  }
+  function sediaKeluarModal() {
+    if (!Element.prototype || !Element.prototype.remove) return;
+    removeAsal = Element.prototype.remove;
+    Element.prototype.remove = function () {
+      if (
+        this.nodeType === 1 &&
+        RE_ID_MODAL.test(this.id || '') &&
+        this.parentNode &&
+        !this.dataset.oilOut
+      ) { keluarModal(this); return; }
+      return removeAsal.call(this);
+    };
+  }
+
+  suntikCss();
+  sediaObserverPanel();
+  sediaObserverToast();
+  sediaObserverModal();
+  sediaObserverTab();
+  sediaKeluarModal();
+
+  window.oilReveal = oilReveal;
+  window.oilFlashRow = oilFlashRow;
+  window.oilCountUp = oilCountUp;
+  window.oilMotion = {
+    reveal: oilReveal,
+    flashRow: oilFlashRow,
+    countUp: oilCountUp,
+    redus: redus
+  };
+})();
 </script>
 </body>
 </html>
